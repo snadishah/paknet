@@ -1,0 +1,39 @@
+enable
+configure terminal
+hostname Lahore
+no ip domain-lookup
+!
+interface GigabitEthernet0/0
+ description to Multan to Lahore
+ ip address 10.0.5.2 255.255.255.252
+ ip ospf cost 47
+ no shutdown
+!
+interface GigabitEthernet1/0
+ description to Faisalabad to Lahore
+ ip address 10.0.6.2 255.255.255.252
+ ip ospf cost 18
+ no shutdown
+!
+interface GigabitEthernet2/0
+ description to Lahore to Islamabad
+ ip address 10.0.8.1 255.255.255.252
+ ip ospf cost 40
+ no shutdown
+!
+interface GigabitEthernet3/0
+ description to Lahore switch
+ ip address 198.18.2.1 255.255.255.0
+ ip ospf cost 1
+ no shutdown
+!
+router ospf 1
+ router-id 1.1.1.6
+ network 10.0.5.0 0.0.0.3 area 0
+ network 10.0.6.0 0.0.0.3 area 0
+ network 10.0.8.0 0.0.0.3 area 0
+ network 198.18.2.0 0.0.0.255 area 0
+!
+end
+copy running-config startup-config
+

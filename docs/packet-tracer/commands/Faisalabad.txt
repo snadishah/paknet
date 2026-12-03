@@ -1,0 +1,39 @@
+enable
+configure terminal
+hostname Faisalabad
+no ip domain-lookup
+!
+interface GigabitEthernet0/0
+ description to Multan to Faisalabad
+ ip address 10.0.4.2 255.255.255.252
+ ip ospf cost 31
+ no shutdown
+!
+interface GigabitEthernet1/0
+ description to Faisalabad to Lahore
+ ip address 10.0.6.1 255.255.255.252
+ ip ospf cost 18
+ no shutdown
+!
+interface GigabitEthernet2/0
+ description to Faisalabad to Islamabad
+ ip address 10.0.7.1 255.255.255.252
+ ip ospf cost 38
+ no shutdown
+!
+interface GigabitEthernet3/0
+ description to Faisalabad switch
+ ip address 198.18.8.1 255.255.255.0
+ ip ospf cost 1
+ no shutdown
+!
+router ospf 1
+ router-id 1.1.1.5
+ network 10.0.4.0 0.0.0.3 area 0
+ network 10.0.6.0 0.0.0.3 area 0
+ network 10.0.7.0 0.0.0.3 area 0
+ network 198.18.8.0 0.0.0.255 area 0
+!
+end
+copy running-config startup-config
+
