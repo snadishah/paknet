@@ -5,6 +5,7 @@ import { ipStr } from '../net/addr.js';
 import { Capture } from '../net/pcap.js';
 import { Stage } from '../world/stage.js';
 import { placesOf, whereIs } from '../world/places.js';
+import { fullName } from '../world/machines.js';
 import { Player } from './player.js';
 import { Bar } from './bar.js';
 import { Panel } from './panel.js';
@@ -61,7 +62,7 @@ class App {
     const d = this.net.dev[id], host = !!d.card, q = this.stage.project(this.stage.view.anchors.get(id)), rows = [], add = (k, v, mono) => rows.push(h('dt', {}, k), h('dd', { class: mono ? 'mono' : null }, v)); this.tips.did('machine', id);
     if (host) { add('IP address', d.address, 1); add('MAC address', d.card.mac, 1); if (d.gw) add('Its router', ipStr(d.gw), 1); } else if (d.statics) { add('Ports in use', String(d.ports.filter(p => p.link).length)); add('Routes it knows', String(d.table.length)); } else if (d.table) add('MAC addresses it knows', String(d.table.size)); else add('What it does', 'repeats everything');
     const b = (t, f, c) => h('button', { type: 'button', class: c, onclick: () => { this.closePop(); f(); } }, t), say = d.kind === 'hub' ? null : b('Console', () => this.panel.open('console', { id }), host ? '' : 'main wide');
-    this.pop(h('div', { class: 'card' }, h('h3', {}, d.name), h('dl', {}, rows), h('div', { class: 'acts' }, host && d.ip != null && b('Send from here', () => this.bar.set({ from: id })), host && d.ip != null && b('Send to here', () => this.bar.set({ to: id })), say, host && b('Packets here', () => { this.captureAt(id); this.panel.open('packets'); }))), q.x + 60, q.y - 60);
+    this.pop(h('div', { class: 'card' }, h('h3', {}, fullName(d)), h('dl', {}, rows), h('div', { class: 'acts' }, host && d.ip != null && b('Send from here', () => this.bar.set({ from: id })), host && d.ip != null && b('Send to here', () => this.bar.set({ to: id })), say, host && b('Packets here', () => { this.captureAt(id); this.panel.open('packets'); }))), q.x + 60, q.y - 60);
   }
   cable(l, x, y) {
     const far = [l.a.device, l.b.device].map(d => d.name).join(' – '), what = { fibre: 'Fibre cable', sea: 'Sea cable', satellite: 'Radio, by satellite', far: 'Cables of other companies', lan: 'Network cable' }[l.kind], rows = [], add = (k, v) => rows.push(h('dt', {}, k), h('dd', {}, v)); if (l.km) add('Length', l.km.toLocaleString('en') + ' km'); add('Delay, one way', ms(l.ms)); add('Speed', l.mbps + ' Mbit/s');

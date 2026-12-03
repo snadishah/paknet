@@ -4,6 +4,8 @@ import { Kit, MAT as m, roundRect } from './kit.js';
 
 export const typeOf = d => (d.card ? (d.kind === 'server' ? 'server' : d.kind === 'laptop' ? 'laptop' : 'pc') : d.statics ? (d.kind === 'office' ? 'smallrouter' : 'router') : d.kind === 'hub' ? 'hub' : 'switch');
 
+export const fullName = d => (d.statics && d.kind !== 'office' ? `${d.name} router` : d.name);
+
 const desk = (k, w = 0.98) => { k.box(m.wood, w, 0.03, 0.52, 0, 0.42); for (const x of [-1, 1]) { k.box(m.steel, 0.03, 0.42, 0.46, x * (w / 2 - 0.04), 0, 0); } k.box(m.white, w - 0.12, 0.2, 0.012, 0, 0.2, -0.22); };
 const MODELS = {
   pc: k => { desk(k); k.box(m.black, 0.6, 0.37, 0.024, -0.08, 0.56, -0.1); k.box(m.steel, 0.05, 0.13, 0.03, -0.08, 0.45, -0.12); k.box(m.steel, 0.2, 0.01, 0.13, -0.08, 0.45, -0.1); k.box(m.white, 0.34, 0.014, 0.1, -0.1, 0.45, 0.11); for (let i = 0; i < 3; i++) k.box(m.steel, 0.3, 0.003, 0.018, -0.1, 0.464, 0.08 + i * 0.028); k.box(m.white, 0.045, 0.018, 0.07, 0.14, 0.45, 0.12); k.box(m.black, 0.13, 0.33, 0.32, 0.36, 0.45, -0.06); k.box(m.dark, 0.1, 0.012, 0.004, 0.36, 0.72, 0.101); k.box(m.led, 0.012, 0.012, 0.004, 0.32, 0.68, 0.101); },

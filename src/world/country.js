@@ -67,6 +67,6 @@ export class Country extends View {
   }
   poses(free) { const dist = this.fit(19, 14.6, free); return { home: { x: -0.35, y: 0, z: 0.1, dist, el: 54, az: 0 }, top: { x: -0.2, y: 0, z: 0, dist: dist * 1.25, el: 88, az: 0 }, south: { x: -1.6, y: 0, z: 3.6, dist: dist * 0.66, el: 48, az: 0 }, north: { x: 3.0, y: 0, z: -2.8, dist: dist * 0.66, el: 48, az: 0 }, middle: { x: 2.2, y: 0, z: 0.2, dist: dist * 0.72, el: 50, az: 0 }, sky: { x: -4.4, y: 1.6, z: 2.2, dist: dist * 0.82, el: 30, az: 8 } }; }
 }
-const OFFSET = { khi: [0.25, -0.75], hyd: [0.75, -0.15], suk: [0.85, 0.05], mul: [-0.8, -0.15], fsd: [-0.9, -0.1], lhe: [0.55, -0.85], isb: [0.8, -0.25], pew: [-0.8, -0.15], uet: [-0.85, -0.2], gwd: [0.1, -0.75], gil: [-0.85, -0.15], khr: [-0.75, -0.1] };
+const OFFSET = { khi: [0.25, -0.75], hyd: [0.75, -0.15], suk: [0.85, 0.05], mul: [-0.8, -0.15], fsd: [-1.15, 0.02], lhe: [0.55, -0.85], isb: [0.95, 0.12], pew: [-0.8, -0.15], uet: [-0.85, -0.2], gwd: [0.1, -0.75], gil: [-0.85, -0.15], khr: [-0.75, -0.1] };
 const SIZE = { khi: 1.05, lhe: 1.25, isb: 1.15, fsd: 0.95, gil: 1.1, suk: 1.05, hyd: 0.8, mul: 1.0, pew: 1.0, uet: 1.0, gwd: 1.05, khr: 0.95 };
 const SIDE = { khi: 'left', hyd: 'down', gwd: 'down', uet: 'right', pew: 'up', isb: 'up', lhe: 'right', mul: 'right', fsd: 'up', suk: 'left', gil: 'right', khr: 'down', ksg: 'right' };

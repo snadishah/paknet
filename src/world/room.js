@@ -5,7 +5,7 @@ import { View } from './view.js';
 import { Kit, MAT as m, roundRect } from './kit.js';
 import { bend } from './wires.js';
 import { daylight } from './light.js';
-import { machine, SHAPE, SOCKET, typeOf, Screen } from './machines.js';
+import { machine, SHAPE, SOCKET, typeOf, Screen, fullName } from './machines.js';
 import { placesOf, whereIs } from './places.js';
 import { CITIES } from '../net/pakistan.js';
 
@@ -31,7 +31,7 @@ export class Room extends View {
       const plate = new THREE.Mesh(new THREE.ShapeGeometry(roundRect(w + 0.22, dd + 0.26, 0.08)), new THREE.MeshBasicMaterial({ color: '#ffc400', toneMapped: false, transparent: true, opacity: 0 })); plate.rotation.x = -Math.PI / 2; plate.position.set(x, 0.006, z); s.add(plate); this.plates.set(d.id, plate);
       if (t === 'pc' || t === 'laptop') { const sc = new Screen(d, t === 'pc' ? 0.565 : 0.48, t === 'pc' ? 0.335 : 0.3); if (t === 'pc') sc.mesh.position.set(x - 0.08, 0.747, z - 0.086); else { sc.mesh.position.set(x - 0.02, 0.628, z - 0.15); sc.mesh.rotation.x = -0.2; } s.add(sc.mesh); this.screens.set(d.id, sc); }
       const go = () => app.machine(d.id); this.pick(d.id, [w, h, dd], [x, h / 2, z], go, { plate, device: d.id });
-      const front = t === 'switch' || t === 'hub' || t === 'smallrouter'; this.label({ id: d.id, pos: front ? V(x, 0.0, z + dd / 2 + 0.1) : V(x - (t === 'pc' ? 0.08 : 0), h + 0.05, z), text: d.name, sub: () => (d.card ? d.address : d.statics ? this.routerSub(d) : ''), cls: 'tag', side: front ? 'down' : 'up', onClick: go, plate });
+      const front = t === 'switch' || t === 'hub' || t === 'smallrouter'; this.label({ id: d.id, pos: front ? V(x, 0.0, z + dd / 2 + 0.1) : V(x - (t === 'pc' ? 0.08 : 0), h + 0.05, z), text: fullName(d), sub: () => (d.card ? d.address : d.statics ? this.routerSub(d) : ''), cls: 'tag', side: front ? 'down' : 'up', onClick: go, plate });
     }
     /* cables */
     const used = new Map(), port = (d, i) => { const t = typeOf(d), [x, z] = spot.get(d), o = SOCKET[t](i); return V(x + o[0], o[1], z + o[2]); }, next = d => { const n = used.get(d) || 0; used.set(d, n + 1); return n; };
@@ -50,7 +50,7 @@ export class Room extends View {
     const p = port(mine, next(mine)), rack = typeOf(mine) === 'router', i = this.wires.size, pts = side === 'right'
       ? [p, rack ? V(p.x, p.y - 0.1, p.z + 0.18) : V(p.x, p.y + 0.1, p.z - 0.08), rack ? V(p.x, 0.03, p.z + 0.3 + (i % 5) * 0.05) : V(p.x, 0.03, p.z - 0.26), rack ? V(at.x - 0.4 + (i % 5) * 0.05, 0.03, p.z + 0.3 + (i % 5) * 0.05) : V(at.x - 0.35, 0.03, p.z - 0.26), V(at.x - 0.16, 0.03, at.z), V(at.x - 0.08, at.y - 0.1, at.z), at]
       : [p, V(p.x, p.y + 0.1, p.z - 0.08), V(p.x, 0.03, p.z - 0.3), V(at.x, 0.03, p.z - 0.5), V(at.x, 0.03, at.z + 0.2), V(at.x, at.y - 0.1, at.z + 0.08), at]; this.cable(l, mine === l.a.device ? pts : pts.reverse());
-    const home = whereIs(net, far.id), name = CITIES[far.id] && CITIES[mine.id] ? (l.kind === 'sea' || l.kind === 'satellite' ? l.name : far.name) : home ? (home.city === this.city ? home.place.name : CITIES[home.city].name) : far.name;
+    const home = whereIs(net, far.id), name = CITIES[far.id] && CITIES[mine.id] ? (l.kind === 'sea' || l.kind === 'satellite' ? l.name : far.name) : home ? (home.city === this.city ? (devs.some(d => d.statics && d.kind !== 'office') || far.card ? far.name : home.place.name) : CITIES[home.city].name) : far.name;
     const go = () => (CITIES[far.id] && CITIES[mine.id] ? app.go(CITIES[far.id].abroad || l.kind === 'sea' ? 'world' : 'city', CITIES[far.id].abroad ? null : far.id) : home && app.go('room', home.city, home.place.id)); this.label({ id: 'o-' + l.key, pos: at.clone().add(V(0, 0.14, 0)), text: name, cls: 'sign small', side: 'up', onClick: go });
   }
   linkChanged(l) { const w = this.wires.get(l.key); if (w?.tube) w.tube.material = l.up ? (w.marked ? MARK : CABLE) : BROKEN; }

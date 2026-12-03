@@ -12,7 +12,7 @@ export class Labs {
   /* ---------- the list of all scenarios ---------- */
   openMenu() {
     const a = this.app, m = $('#menu'); a.closePop(); const was = a.player.paused; a.player.paused = true; this.wasPaused = was; let first;
-    m.replaceChildren(h('div', { class: 'in' }, h('div', { class: 'top' }, h('h2', {}, 'Scenarios'), h('button', { type: 'button', class: 'icon', 'aria-label': 'Close', onclick: () => this.closeMenu() }, icon('close'))), h('div', { class: 'chapters' }, CHAPTERS.map(c => h('section', {}, h('h3', {}, c.name, h('small', {}, `Chapter ${c.n}`)), h('ul', {}, LABS.filter(l => l.ch === c.n).map(l => { const b = h('button', { type: 'button', onclick: () => this.start(l.id) }, l.title, this.seen.has(l.id) ? icon('check') : null); if (!first && !this.seen.has(l.id)) first = b; return h('li', {}, b); })))))));
+    m.replaceChildren(h('div', { class: 'in' }, h('div', { class: 'top' }, h('h2', {}, 'Scenarios'), h('button', { type: 'button', class: 'icon', 'aria-label': 'Close', onclick: () => this.closeMenu() }, icon('close'))), h('div', { class: 'chapters' }, [0, 2, 4].map(k => h('div', {}, CHAPTERS.slice(k, k + 2).map(c => h('section', {}, h('h3', {}, c.name, h('small', {}, `Chapter ${c.n}`)), h('ul', {}, LABS.filter(l => l.ch === c.n).map(l => { const b = h('button', { type: 'button', onclick: () => this.start(l.id) }, l.title, this.seen.has(l.id) ? icon('check') : null); if (!first && !this.seen.has(l.id)) first = b; return h('li', {}, b); })))))))));
     m.hidden = false; m.scrollTop = 0; first?.focus({ preventScroll: true });
   }
   closeMenu() { $('#menu').hidden = true; this.app.player.paused = this.wasPaused; }
