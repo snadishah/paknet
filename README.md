@@ -4,6 +4,8 @@
 
 A Computer Networks project (SEECS, NUST). The network in it is not a film: every packet is built byte by byte by the rules of the internet, and the real Wireshark opens what it saves.
 
+**Live:** https://snadishah.github.io/paknet-live/
+
 ## Open it
 Build once, then double-click `dist/index.html`. It needs no internet and no server.
 
@@ -28,6 +30,8 @@ npm run build
 | `npm test` | 79 tests: the network does what the books say, and every step of every scenario really happens |
 | `npm run check:wireshark` | Wireshark (tshark) accepts all our packets: nothing malformed, no wrong checksum |
 | `npm run check:site` | The built site works with a real mouse and keyboard at three laptop sizes, with no errors and no internet |
+| `npm run check:buttons` | Every button, sign and command does something |
+| `npm run check:text` | No text covers other text, on any screen or in any scenario, also while packets move (about 40 minutes) |
 
 ## The code
 | Folder | What |

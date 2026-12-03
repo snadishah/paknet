@@ -10,6 +10,8 @@ export class Player {
   // something the user is waiting for; the clock hurries through quiet times until it is done
   job(what) { const j = { what, done: () => this.jobs.delete(j) }; this.jobs.add(j); this.seen = 0; this.skip = 0; return j; }
   fresh() { this.seen = 0; this.skip = 0; }
+  // a journey starts slowly; after 10 steps we have got the idea, and after 60 it may run
+  hurry() { return (1 + Math.max(0, this.seen - 10) ** 1.35 / 8) * Math.exp(Math.min(9, Math.max(0, this.seen - 60) / 45)); }
   tick(dt) {
     const s = this.sim; if (!s) return; for (const t of this.air) if (t.dead || t.arrive <= s.now) this.air.delete(t);
     if (this.paused) return; dt = Math.min(dt, 0.1);
@@ -17,11 +19,11 @@ export class Player {
     // how fast may we go so that everything in sight can be followed?
     let rate = Infinity; for (const t of this.air) if (this.inView(t)) { const d = t.arrive - t.start; rate = Math.min(rate, d / SECONDS(d)); if (!t.counted) { t.counted = true; this.seen++; } }
     if (rate === Infinity) { // nothing to see: look ahead, a little faster all the time
-      this.skip = Math.min(1, this.skip + dt * 1.6); const step = (this.jobs.size ? 30 + 2600 * this.skip ** 2 : 400) * dt * this.speed, end = s.now + step; let n = 0;
+      this.skip = Math.min(1, this.skip + dt * 1.6); const step = (this.jobs.size ? Math.min(900, 30 * this.hurry()) + 2600 * this.skip ** 2 : 400) * dt * this.speed, end = s.now + step; let n = 0;
       while (s.nextTime() <= end && n++ < 4000) { s.step(); if (this.hold?.()) { this.hold = null; this.paused = true; return; } if ([...this.air].some(this.inView)) { this.skip = 0; break; } } if (![...this.air].some(this.inView)) s.now = Math.max(s.now, Math.min(end, s.nextTime())); return;
     }
-    this.skip = 0; const hurry = 1 + Math.max(0, this.seen - 14) ** 1.35 / 14; // after 14 packets we have got the idea
-    this.rate = rate * this.speed * Math.min(60, hurry); this.go(s.now + this.rate * dt);
+    // never so fast that the stream cannot be seen
+    this.skip = 0; const hurry = this.hurry(); this.rate = Math.min(rate * hurry, Math.max(rate, 400)) * this.speed; this.go(s.now + this.rate * dt);
   }
   go(t) { const s = this.sim, limit = performance.now() + 12; while (s.nextTime() <= t) { s.step(); if (performance.now() > limit) return; if (this.hold?.()) { this.hold = null; this.paused = true; return; } } s.now = Math.max(s.now, t); }
 }

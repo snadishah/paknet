@@ -31,7 +31,7 @@ button.tag:hover { background: var(--yellow); } button.tag:hover small { color: 
 .note { font-size: 13px; font-weight: 600; color: var(--ink); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff; } .note b { font-weight: 600; } .note.big { font-size: 15px; pointer-events: none; }
 .say { background: #fff; border-radius: 7px; padding: 5px 11px 4px 5px; font-size: 14px; line-height: 1.3; box-shadow: 0 1px 2px rgb(14 38 28 / .2), 0 4px 14px rgb(14 38 28 / .2); cursor: pointer; } .say b { display: inline-block; background: var(--ink); color: #fff; border-radius: 4px; padding: 2px 7px 1px; margin-right: 8px; font-size: 12.5px; } .say:not(:has(b)) { padding-left: 11px; }
 .say.lost { background: var(--red); color: #fff; pointer-events: none; } .say.lost b { background: #fff; color: var(--red); } .say.look { background: var(--yellow); pointer-events: none; font-weight: 600; }
-body.starting .label:not(.home) { opacity: 0; pointer-events: none; } .label { transition: opacity .4s; }
+body.starting .label:not(.home) { opacity: 0; pointer-events: none; } .label { transition: opacity .18s; }
 
 /* ---------- where you are ---------- */
 #crumbs { position: fixed; left: 20px; top: 18px; display: flex; align-items: center; gap: 4px; font-size: 15px; z-index: 5; transition: opacity .4s; } body.starting #crumbs { opacity: 0; pointer-events: none; }
@@ -60,6 +60,9 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 #bar .main { margin-left: 6px; }
 .speed { min-width: 46px; text-align: center; font-weight: 600; padding: 10px 8px 8px; border-radius: 8px; line-height: 1.2; } .speed:hover { background: var(--pale); }
 .count { font-variant-numeric: tabular-nums; color: var(--soft); font-weight: 400; margin-left: 4px; }
+
+/* when a panel is open the sentence gets shorter, never the buttons */
+.sentence { flex: 0 1 auto; min-width: 0; } .sentence .main, .sentence > span { flex: none; } .pickb { flex: 0 1 auto; min-width: 0; } #bar > .plain, #bar > .icon, #bar > .speed { flex: none; } #bar.narrow .speed, #bar.narrow > .gap { display: none; } #bar.narrow .sentence { gap: 4px; } #bar.narrow .main { margin-left: 2px; padding-left: 15px; padding-right: 15px; } #bar.narrow.lab .main { padding-left: 15px; padding-right: 15px; }
 
 /* the bar during a scenario */
 #bar.lab { width: 1060px; min-height: 106px; padding: 14px 16px 13px 22px; gap: 18px; align-items: center; } #bar.lab.tight p { font-size: 17px; } #bar.tight .gap { margin: 0; } #bar.tight { gap: 2px; padding: 10px 8px; } #bar.tight .pickb { max-width: 124px; padding-left: 9px; padding-right: 9px; } #bar.tight .sentence { gap: 5px; font-size: 15px; } #bar.tight .plain { padding-left: 9px; padding-right: 9px; font-size: 15px; } #bar.lab.tight { padding: 12px 12px 11px 18px; gap: 10px; } #bar.lab.tight .main { padding: 12px 18px 10px; font-size: 16px; min-width: 76px; } #bar.lab .words { flex: 1; min-width: 0; } #bar.lab .name { display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--soft); line-height: 1.2; margin-bottom: 5px; } #bar.lab .name b { font-weight: 600; } #bar.lab .dots { display: flex; gap: 5px; margin-top: -3px; } #bar.lab .dots i { width: 18px; height: 4px; border-radius: 2px; background: var(--line); } #bar.lab .dots i.on { background: var(--green); }

@@ -2,9 +2,11 @@
 import './style.css';
 import { buildPakistan, CITIES } from '../net/pakistan.js';
 import { ipStr } from '../net/addr.js';
+import { dhcpClient } from '../net/apps.js';
 import { Capture } from '../net/pcap.js';
 import { Stage } from '../world/stage.js';
-import { placesOf, whereIs } from '../world/places.js';
+import { PLACES, placesOf, whereIs } from '../world/places.js';
+import { LABS } from '../labs/index.js';
 import { fullName } from '../world/machines.js';
 import { Player } from './player.js';
 import { Bar } from './bar.js';
@@ -57,13 +59,13 @@ class App {
   pageLoaded(host) { const sc = this.stage.view?.screens?.get(host.id); if (!sc) return; const i = new Image(); i.onload = () => sc.image(i, 'Salam from Lahore'); i.src = URL.createObjectURL(new Blob([PICTURE], { type: 'image/jpeg' })); }
 
   /* ---------- small cards for a machine or a cable ---------- */
-  closePop() { const p = $('#pop'); p.hidden = true; p.replaceChildren(); this.popFor?.setAttribute?.('aria-expanded', 'false'); this.popFor = null; }
-  pop(node, x, y, above = null) { const p = $('#pop'); this.closePop(); p.replaceChildren(node); p.hidden = false; const w = p.offsetWidth, ht = p.offsetHeight; p.style.left = Math.max(12, Math.min(innerWidth - w - 12 - (this.panel.width || 0), x)) + 'px'; p.style.top = (above != null ? Math.max(12, above - ht - 10) : Math.max(12, Math.min(innerHeight - ht - 110, y))) + 'px'; p.querySelector('button')?.focus({ preventScroll: true }); }
+  closePop() { const p = $('#pop'); p.hidden = true; this.stage.text.next = 0; p.replaceChildren(); this.popFor?.setAttribute?.('aria-expanded', 'false'); this.popFor = null; }
+  pop(node, x, y, above = null) { const p = $('#pop'); this.closePop(); p.replaceChildren(node); p.hidden = false; const w = p.offsetWidth, ht = p.offsetHeight; p.style.left = Math.max(12, Math.min(innerWidth - w - 12 - (this.panel.width || 0), x)) + 'px'; p.style.top = (above != null ? Math.max(12, above - ht - 10) : Math.max(12, Math.min(innerHeight - ht - 110, y))) + 'px'; p.querySelector('button')?.focus({ preventScroll: true }); this.stage.text.next = 0; }
   machine(id) {
     const d = this.net.dev[id], host = !!d.card, q = this.stage.project(this.stage.view.anchors.get(id)), rows = [], add = (k, v, mono) => rows.push(h('dt', {}, k), h('dd', { class: mono ? 'mono' : null }, v)); this.tips.did('machine', id);
     if (host) { add('IP address', d.address, 1); add('MAC address', d.card.mac, 1); if (d.gw) add('Its router', ipStr(d.gw), 1); } else if (d.statics) { add('Ports in use', String(d.ports.filter(p => p.link).length)); add('Routes it knows', String(d.table.length)); } else if (d.table) add('MAC addresses it knows', String(d.table.size)); else add('What it does', 'repeats everything');
     const b = (t, f, c) => h('button', { type: 'button', class: c, onclick: () => { this.closePop(); f(); } }, t), say = d.kind === 'hub' ? null : b('Console', () => this.panel.open('console', { id }), host ? '' : 'main wide');
-    this.pop(h('div', { class: 'card' }, h('h3', {}, fullName(d)), h('dl', {}, rows), h('div', { class: 'acts' }, host && d.ip != null && b('Send from here', () => this.bar.set({ from: id })), host && d.ip != null && b('Send to here', () => this.bar.set({ to: id })), say, host && b('Packets here', () => { this.captureAt(id); this.panel.open('packets'); }))), q.x + 60, q.y - 60);
+    this.pop(h('div', { class: 'card' }, h('h3', {}, fullName(d)), h('dl', {}, rows), h('div', { class: 'acts' }, host && d.ip == null && b('Get an address (DHCP)', () => { this.captureAt(id); this.player.paused = false; const j = this.player.job('dhcp'); dhcpClient(d, r => { j.done(); this.bar.result(r ? `${d.name} got the address ${d.address}.` : 'No DHCP server answered.', true); }); }, 'main wide'), host && d.ip != null && b('Send from here', () => this.bar.set({ from: id })), host && d.ip != null && b('Send to here', () => this.bar.set({ to: id })), say, host && b('Packets here', () => { this.captureAt(id); this.panel.open('packets'); }))), q.x + 60, q.y - 60);
   }
   cable(l, x, y) {
     const far = [l.a.device, l.b.device].map(d => d.name).join(' – '), what = { fibre: 'Fibre cable', sea: 'Sea cable', satellite: 'Radio, by satellite', far: 'Cables of other companies', lan: 'Network cable' }[l.kind], rows = [], add = (k, v) => rows.push(h('dt', {}, k), h('dd', {}, v)); if (l.km) add('Length', l.km.toLocaleString('en') + ' km'); add('Delay, one way', ms(l.ms)); add('Speed', l.mbps + ' Mbit/s');
@@ -72,4 +74,5 @@ class App {
   nothing() { if (!$('#pop').hidden) this.closePop(); }
   key(e) { if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') e.target.blur(); return; } if (e.key === 'Escape') { if (!$('#menu').hidden) this.labs.closeMenu(); else if (!$('#pop').hidden) this.closePop(); else if (this.panel.kind && !this.labs.on) this.panel.close(); else if (!document.body.classList.contains('starting')) this.outward(); } else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); this.bar.pause(); } else if (this.labs.on && e.key === 'ArrowRight') this.labs.next(); else if (this.labs.on && e.key === 'ArrowLeft') this.labs.back(); }
 }
-window.paknet = new App();
+// for the checks in scripts/
+window.paknet = Object.assign(new App(), { allPlaces: PLACES, allLabs: LABS.map(l => l.id) });

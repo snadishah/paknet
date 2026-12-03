@@ -10,7 +10,13 @@
     "test": "vitest run",
     "check:wireshark": "node scripts/check-wireshark.mjs",
     "check:site": "node scripts/check-site.mjs",
-    "cables": "node scripts/fetch-cables.mjs"
+    "cables": "node scripts/fetch-cables.mjs",
+    "check:text": "node scripts/check-text.mjs",
+    "check:buttons": "node scripts/check-buttons.mjs",
+    "results": "node scripts/experiments.mjs && python3 scripts/charts.py",
+    "pictures": "node scripts/pictures.mjs",
+    "report": "node scripts/report.mjs",
+    "packet-tracer": "node scripts/packet-tracer.mjs"
   },
   "dependencies": {
     "three": "^0.160.1"

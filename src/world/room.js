@@ -6,6 +6,7 @@ import { Kit, MAT as m, roundRect } from './kit.js';
 import { bend } from './wires.js';
 import { daylight } from './light.js';
 import { machine, SHAPE, SOCKET, typeOf, Screen, fullName } from './machines.js';
+import { furnish } from './furniture.js';
 import { placesOf, whereIs } from './places.js';
 import { CITIES } from '../net/pakistan.js';
 
@@ -16,15 +17,16 @@ export class Room extends View {
   constructor(app, city, placeId) {
     super('room'); this.city = city; this.fov = 24; this.packet = 1.3; const s = this.scene, net = app.net, places = placesOf(net, city), place = this.place = places.find(p => p.id === placeId) || places[0]; this.id = place.id;
     const devs = place.machines.map(id => net.dev[id]).filter(Boolean), by = t => devs.filter(d => t.includes(typeOf(d))), hosts = by(['pc', 'laptop', 'server']), switches = by(['switch', 'hub']), routers = by(['router', 'smallrouter']);
-    const gap = hosts.length > 4 ? 1.12 : 1.3, alone = !routers.length && !net.links.some(l => devs.includes(l.a.device) !== devs.includes(l.b.device)), W = this.W = alone ? Math.max(5.6, hosts.length * gap + 0.7) : Math.max(6.2, hosts.length * gap + 2.2), D = 3.7; daylight(s, app.renderer, { size: W * 0.62, shadow: 2048 });
+    const gap = hosts.length > 4 ? 1.12 : 1.3, alone = !routers.length && !net.links.some(l => devs.includes(l.a.device) !== devs.includes(l.b.device)), small = hosts.length > 0 && hosts.length < 3 && !switches.length && !routers.length, W = this.W = alone ? Math.max(5.6, hosts.length * gap + 0.7) : small ? (hosts.length > 1 ? 5.0 : 4.7) : hosts.length === 0 && switches.length === 0 ? 4.4 : Math.max(6.2, hosts.length * gap + 2.2), D = small ? 3.1 : 3.7; this.D = D; daylight(s, app.renderer, { size: W * 0.62, shadow: 2048 });
     const spot = new Map(), big = routers.some(r => typeOf(r) === 'router');
-    hosts.forEach((h, i) => spot.set(h, [(i - (hosts.length - 1) / 2) * gap - (alone ? 0 : routers.length || switches.length ? 0.55 : 0.3), -1.15]));
+    const z0 = -D / 2 + 0.7, x0 = small && hosts.length === 1 ? 0.75 : alone ? 0 : routers.length || switches.length ? -0.55 : -0.3; hosts.forEach((h, i) => spot.set(h, [(i - (hosts.length - 1) / 2) * gap + x0, z0]));
     if (hosts.length === 0) { switches.forEach((w, i) => spot.set(w, [-1.5 + i * 1.8, 0.55])); routers.forEach((r, i) => spot.set(r, [0.75 + i * 1.6, -0.2])); }
     else { switches.forEach((w, i) => spot.set(w, [(switches.length > 1 ? -1.75 + i * 2.1 : -0.55), 0.75])); routers.forEach((r, i) => spot.set(r, [W / 2 - 1.15 - i * 1.5, big ? -0.55 : 0.75])); }
 
     const k = new Kit(); k.slab(m.floor, roundRect(W, D, 0.1), 0.12, 0, 0, 0, { rx: Math.PI / 2 }); k.box(m.wall, W, 0.95, 0.07, 0, 0, -D / 2 - 0.035); k.box(m.wall, 0.07, 0.95, D + 0.07, W / 2 + 0.035, 0, -0.035); k.box(m.kerb, W - 0.02, 0.07, 0.012, 0, 0, -D / 2 + 0.006); k.box(m.kerb, 0.012, 0.07, D, W / 2 - 0.006, 0, 0);
     s.add(k.build()); const under = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.16 })); under.rotation.x = -Math.PI / 2; under.position.y = -0.125; under.receiveShadow = true; s.add(under);
 
+    const stuff = furnish(place.type, W, D); if (stuff) s.add(stuff);
     this.screens = new Map(); this.plates = new Map();
     for (const d of devs) {
       const t = typeOf(d), [x, z] = spot.get(d), g = machine(t), [w, h, dd] = SHAPE[t]; g.position.set(x, 0.002, z); s.add(g); this.anchors.set(d.id, V(x, h * 0.6, z));
@@ -47,7 +49,9 @@ export class Room extends View {
   cable(l, pts, reversed = false) { const q = bend(pts, 0.14, 5), g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q, false, 'centripetal'), Math.max(60, q.length * 3), 0.016, 8), t = new THREE.Mesh(g, l.up ? CABLE : BROKEN); t.castShadow = true; const path = reversed ? [...q].reverse() : q; const w = this.wire(l.key, path, { lane: 0.05, lift: 0.05 }); this.scene.add(t); w.tube = t; return w; }
   outlet(app, net, l, devs, port, next, at, side) {
     const mine = devs.includes(l.a.device) ? l.a.device : l.b.device, far = mine === l.a.device ? l.b.device : l.a.device, k = new Kit(); if (side === 'right') { k.box(m.steel, 0.02, 0.2, 0.2, at.x - 0.01, at.y - 0.1, at.z); k.box(m.black, 0.006, 0.08, 0.08, at.x - 0.022, at.y - 0.04, at.z); } else { k.box(m.steel, 0.2, 0.2, 0.02, at.x, at.y - 0.1, at.z + 0.01); k.box(m.black, 0.08, 0.08, 0.006, at.x, at.y - 0.04, at.z + 0.022); } this.scene.add(k.build());
-    const p = port(mine, next(mine)), rack = typeOf(mine) === 'router', i = this.wires.size, pts = side === 'right'
+    const p = port(mine, next(mine)), rack = typeOf(mine) === 'router', server = typeOf(mine) === 'server', i = this.wires.size, zf = p.z + 0.2 + i * 0.1, pts = server
+      ? [p, V(p.x, 0.03, zf), V(at.x - 0.5 + i * 0.08, 0.03, zf), V(at.x - 0.16, 0.03, at.z), V(at.x - 0.08, at.y - 0.1, at.z), at]
+      : side === 'right'
       ? [p, rack ? V(p.x, p.y - 0.1, p.z + 0.18) : V(p.x, p.y + 0.1, p.z - 0.08), rack ? V(p.x, 0.03, p.z + 0.3 + (i % 5) * 0.05) : V(p.x, 0.03, p.z - 0.26), rack ? V(at.x - 0.4 + (i % 5) * 0.05, 0.03, p.z + 0.3 + (i % 5) * 0.05) : V(at.x - 0.35, 0.03, p.z - 0.26), V(at.x - 0.16, 0.03, at.z), V(at.x - 0.08, at.y - 0.1, at.z), at]
       : [p, V(p.x, p.y + 0.1, p.z - 0.08), V(p.x, 0.03, p.z - 0.3), V(at.x, 0.03, p.z - 0.5), V(at.x, 0.03, at.z + 0.2), V(at.x, at.y - 0.1, at.z + 0.08), at]; this.cable(l, mine === l.a.device ? pts : pts.reverse());
     const home = whereIs(net, far.id), name = CITIES[far.id] && CITIES[mine.id] ? (l.kind === 'sea' || l.kind === 'satellite' ? l.name : far.name) : home ? (home.city === this.city ? (devs.some(d => d.statics && d.kind !== 'office') || far.card ? far.name : home.place.name) : CITIES[home.city].name) : far.name;
@@ -57,5 +61,5 @@ export class Room extends View {
   mark(key, on) { const w = this.wires.get(key); if (w?.tube) { w.marked = on; w.tube.material = on ? MARK : CABLE; } }
   hover(u) { for (const [id, p] of this.plates) p.material.opacity = (u && p === u.plate) || this.lit === id ? 1 : 0; }
   light(id) { this.lit = id; this.hover(null); }
-  poses(free) { return { home: { x: 0.1, y: 0.3, z: 0.05, dist: this.fit(this.W + 1.3, 4.35, free), el: 42, az: -14 }, close: { x: 0, y: 0.4, z: 0.3, dist: this.fit(this.W - 0.8, 3.6, free), el: 44, az: -10 } }; }
+  poses(free) { return { home: { x: 0.1, y: 0.3, z: 0.05, dist: this.fit(this.W + 1.3, this.D + 0.65, free), el: 42, az: -14 }, close: { x: 0, y: 0.4, z: 0.3, dist: this.fit(this.W - 0.8, this.D - 0.1, free), el: 44, az: -10 } }; }
 }

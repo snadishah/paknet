@@ -1,7 +1,7 @@
 // The bar at the bottom. In free play it is one sentence: what, from where, to where, Send.
 import { $, h, icon } from './dom.js';
 import { KINDS, sites, start } from './send.js';
-import { PLACES } from '../world/places.js';
+import { PLACES, whereIs } from '../world/places.js';
 import { CITIES } from '../net/pakistan.js';
 
 const SPEEDS = [1, 3, 10, 0.4], LABEL = { 1: '1×', 3: '3×', 10: '10×', 0.4: 'Slow' };
@@ -25,13 +25,13 @@ export class Bar {
     a.pop(node, r.left, 0, r.top); a.popFor = btn; btn.setAttribute('aria-expanded', 'true');
   }
   send() {
-    const a = this.app, n = this.now, from = a.net.dev[n.from], w = a.stage.at; a.closePop(); $('#result').hidden = true; a.picked = null; a.captureAt(n.from); a.player.paused = false; a.player.fresh(); a.tips.did('send'); a.stage.hush();
-    // show a view in which this journey can be seen
-    const ca = this.cityOf(n.from), cb = this.cityOf(n.to), abroad = [ca, cb].some(c => CITIES[c]?.abroad); if (ca !== cb && (w.view === 'room' || w.view === 'city')) { if (![ca].includes(w.id)) a.go(abroad ? 'world' : 'country'); } else if (w.view === 'country' && abroad) a.go('world'); else if (w.view === 'world' && !abroad) a.go('country'); else if (w.view === 'country' && ca === cb) a.go('city', ca);
-    start(a, n.kind, n.from, n.to, text => this.result(text, true)); void from;
+    const a = this.app, n = { ...this.now }, w = a.stage.at; a.closePop(); $('#result').hidden = true; a.picked = null; a.captureAt(n.from); a.player.paused = false; a.player.fresh(); a.tips.did('send'); a.stage.hush();
+    // first go to the smallest view in which the whole journey can be seen, then send
+    const A = whereIs(a.net, n.from), B = whereIs(a.net, n.to), here = A && B && A.city === B.city, v = here && A.place.id === B.place.id ? ['room', A.city, A.place.id] : here ? ['city', A.city] : CITIES[A?.city]?.abroad || CITIES[B?.city]?.abroad ? ['world'] : ['country'], there = w.view === v[0] && (!v[1] || w.id === v[1]) && (!v[2] || w.sub === v[2]);
+    const go = () => start(a, n.kind, n.from, n.to, text => this.result(text, true)); if (there) go(); else a.go(...v).then(go);
   }
-  result(text, see = false) { const r = $('#result'); if (this.lab) return; r.replaceChildren(h('span', {}, text), ...(see && this.app.panel.kind !== 'packets' ? [h('button', { type: 'button', onclick: () => { r.hidden = true; this.app.panel.open('packets'); } }, 'See the packets')] : [])); r.hidden = false; this.place(); clearTimeout(this.t); this.t = setTimeout(() => { r.hidden = true; }, 14000); }
-  place() { $('#about').hidden = !!this.app.panel?.kind || innerWidth < 1180 && this.lab; const c = (innerWidth - (this.app.panel?.width ? this.app.panel.width + 16 : 0)) / 2; for (const q of ['#bar', '#result', '#tip']) $(q).style.left = c + 'px'; this.e.style.maxWidth = c * 2 - 40 + 'px'; this.e.classList.toggle('tight', c * 2 < 860); }
+  result(text, see = false) { const r = $('#result'); if (this.lab) return; r.replaceChildren(h('span', {}, text), ...(see && this.app.panel.kind !== 'packets' ? [h('button', { type: 'button', onclick: () => { r.hidden = true; this.app.panel.open('packets'); } }, 'See the packets')] : [])); r.hidden = false; this.place(); this.app.stage.text.next = 0; clearTimeout(this.t); this.t = setTimeout(() => { r.hidden = true; }, 14000); }
+  place() { $('#about').hidden = !!this.app.panel?.kind || innerWidth < 1180 && this.lab; const c = (innerWidth - (this.app.panel?.width ? this.app.panel.width + 16 : 0)) / 2; for (const q of ['#bar', '#result', '#tip']) $(q).style.left = c + 'px'; this.e.style.maxWidth = c * 2 - 40 + 'px'; this.e.classList.toggle('tight', c * 2 < 860); this.e.classList.toggle('narrow', c * 2 < 760); if (this.app.stage?.text) this.app.stage.text.next = 0; }
   pause() { const p = this.app.player; p.paused = !p.paused; if (!p.paused) { this.app.picked = null; } }
   faster() { const p = this.app.player; p.speed = SPEEDS[(SPEEDS.indexOf(p.speed) + 1) % SPEEDS.length]; this.paint(); }
   tick() { const p = this.app.player; if (p.paused !== this.was) { this.was = p.paused; for (const b of this.e.querySelectorAll('[data-pause], .icon[aria-label=Pause], .icon[aria-label=Play]')) { b.replaceChildren(icon(p.paused ? 'play' : 'pause')); b.setAttribute('aria-label', p.paused ? 'Play' : 'Pause'); } } if (!this.lab) { const n = this.app.capture?.list.length || 0; if (n !== this.n) { this.n = n; this.b.packets.lastChild.textContent = n ? ' ' + n : ''; } } }
