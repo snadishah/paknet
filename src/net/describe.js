@@ -8,7 +8,7 @@ export const COLORS = { TCP: '#e7e6ff', HTTP: '#e4ffc7', SMTP: '#e7e6ff', BGP: '
 export const DOTS = { TCP: '#6d63e8', HTTP: '#4fa31a', SMTP: '#6d63e8', BGP: '#c98a12', UDP: '#2389da', DNS: '#2389da', DHCP: '#2389da', RTP: '#2389da', ICMP: '#d23bd6', ARP: '#b08a3e', OSPF: '#c98a12', RIP: '#c98a12' };
 
 export function describe(f) {
-  if (f.arp) { const a = f.arp; return a.op === 1 ? { proto: 'ARP', src: f.src, dst: 'Broadcast', info: `Who has ${ipStr(a.tpa)}? Tell ${ipStr(a.spa)}`, easy: `Everyone: who has ${ipStr(a.tpa)}?` } : { proto: 'ARP', src: f.src, dst: f.dst, info: `${ipStr(a.spa)} is at ${a.sha}`, easy: `I do. My MAC address is ${a.sha}` }; }
+  if (f.arp) { const a = f.arp; return a.op === 1 ? { proto: 'ARP', src: f.src, dst: 'Broadcast', info: `Who has ${ipStr(a.tpa)}? Tell ${ipStr(a.spa)}`, easy: `Everyone: who has ${ipStr(a.tpa)}?` } : { proto: 'ARP', src: f.src, dst: f.dst, info: `${ipStr(a.spa)} is at ${a.sha}`, easy: `I do. My MAC is ${a.sha}` }; }
   const p = f.ip, out = { src: ipStr(p.src), dst: ipStr(p.dst) };
   if (p.frag && (p.frag.off > 0 || p.frag.more)) return { ...out, proto: 'IPv4', color: p.proto.toUpperCase(), info: `Fragmented IP protocol (proto=${p.proto.toUpperCase()}, off=${p.frag.off}, ID=${(p.id & 0xffff).toString(16).padStart(4, '0')})`, easy: `A piece of a bigger packet, from byte ${p.frag.off}` };
   if (p.proto === 'icmp') { const i = p.icmp; return i.type === 8 || i.type === 0 ? { ...out, proto: 'ICMP', info: `Echo (ping) ${i.type ? 'request' : 'reply'}  id=0x${i.id.toString(16).padStart(4, '0')}, seq=${i.seq}, ttl=${p.ttl}`, easy: i.type ? 'Are you there?' : "Yes, I'm here" } : { ...out, proto: 'ICMP', info: icmpText(i), easy: `Sorry: ${icmpText(i).toLowerCase()}` }; }

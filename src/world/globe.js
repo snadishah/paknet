@@ -17,7 +17,8 @@ const at = id => [CITIES[id].lon, CITIES[id].lat];
 
 export class Globe extends View {
   constructor(app, map = null) {
-    super('world'); this.map = map; // map: other places than the normal ones (the BGP scenarios) this.fov = 30; this.packet = 0.55; const s = this.scene;
+    // map: other places than the normal ones (for the BGP scenarios)
+    super('world'); this.map = map; this.fov = 30; this.packet = 0.55; const s = this.scene;
     const tex = new THREE.TextureLoader().load(earth, () => { this.ready = true; }); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0, envMapIntensity: 0 })); s.add(this.ball);
     // a thin bright edge of air, strongest where you look along the surface

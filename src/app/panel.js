@@ -6,7 +6,7 @@ import { Graph, Bars } from './graph.js';
 import { Console } from './console.js';
 import { Table } from './table.js';
 
-const KINDS = { packets: [PacketList, 540], packet: [PacketView, 524], arrows: [Arrows, 470], graph: [Graph, 540], bars: [Bars, 400], console: [Console, 600], table: [Table, 430] };
+const KINDS = { packets: [PacketList, 540], packet: [PacketView, 524], arrows: [Arrows, 470], graph: [Graph, 540], bars: [Bars, 400], console: [Console, 600], table: [Table, 460] };
 export class Panel {
   constructor(app) { this.app = app; this.e = $('#panel'); this.kind = null; this.width = 0; this.view = null; }
   open(kind, data = {}) {

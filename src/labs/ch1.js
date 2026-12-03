@@ -6,6 +6,9 @@ const DELAYS = { title: 'Where the time goes', cols: ['Cable', 'Waiting', 'Sendi
 // follow one ping and write down its three delays on every cable
 function follow(x) { const t = x.s.trips = []; let uid = null; x.s.stopFollow?.(); x.s.stopFollow = x.sim.on('send', e => { if (!isPing(e.frame)) return; uid ??= e.frame.ip.uid; if (e.frame.ip.uid === uid && e.link.kind !== 'lan') t.push(e); }); return { ...DELAYS, small: 'one way, Karachi to Lahore', rows: () => { const r = t.map(e => [e.link.name.replace('–', ' to '), ms(e.waited), ms(e.sent - e.start), ms(e.arrive - e.sent)]); if (r.length) r.push(['All together', ms(t.reduce((n, e) => n + e.waited, 0)), ms(t.reduce((n, e) => n + e.sent - e.start, 0)), ms(t.reduce((n, e) => n + e.arrive - e.sent, 0))]); return r; }, empty: 'The packet is on its way.' }; }
 
+// a visitor opens the page in Lahore (its address is already known)
+function visit(x, from) { const v = { done: false }; webGet(x.dev[from], '198.18.2.80', 'www.lahore.example', ['/', '/style.css', '/minar.jpg'], { onDone: r => { v.done = true; v.ms = r.ms; x.labs.paint(); }, onFail: () => { v.done = true; } }); return v; }
+
 export default [
   {
     id: 'ping', title: 'One packet to Lahore', book: '1.1 and 5.6',
@@ -17,9 +20,9 @@ export default [
     ]
   },
   {
-    id: 'trace', title: 'Which way did it go?', book: '1.4.3 and 5.6',
+    id: 'trace', title: 'Which way did it go?', book: '1.4.3 and 5.6', pace: 2.2,
     steps: [
-      { say: 'A school in Hyderabad wants to see the way to a website in Lahore. **Traceroute** sends a packet that may pass only 1 router.', do: x => { x.capture('hyd-pc'); let n = 0; x.sim.on('icmp', e => { if (e.device.id !== 'hyd-pc') return; const d = Object.values(x.dev).find(q => q.ports.some(p => p.ip === e.packet.src)); n++; x.note(d.id, `${d.name}`, { tag: String(n) }); }); x.s.r = x.send('trace', 'hyd-pc', 'web'); x.when(() => entry(x, isSorry, 'in')); } },
+      { say: 'A school in Hyderabad wants to see the way to a website in Lahore. **Traceroute** sends a packet that may pass only 1 router.', do: x => { x.capture('hyd-pc'); let n = 0; x.sim.on('icmp', e => { if (e.device.id !== 'hyd-pc') return; const d = Object.values(x.dev).find(q => q.ports.some(p => p.ip === e.packet.src)); n++; x.note(d.id, `router ${n}`); }); x.s.r = x.send('trace', 'hyd-pc', 'web'); x.when(() => entry(x, isSorry, 'in')); } },
       { say: 'That router threw it away and wrote back: **time exceeded**. The next packet may pass 2 routers, then 3, then 4.', do: x => x.when(() => x.s.r.done) },
       { say: x => `Now we know all of them: **${x.s.r.data.filter(h => !h.end).map(h => x.app.nameOfIp(h.from)).join(', ')}**.`, do: x => x.mark(way(x, 'hyd-pc', 'web')) },
       { say: 'The trick is one small number, the **TTL**. Every router takes 1 away, and at 0 the packet is thrown away.', do: x => x.packet(isPing, { open: 'IP', field: 'Time to live', first: true }) }
@@ -28,7 +31,7 @@ export default [
   {
     id: 'delays', title: 'Where does the time go?', book: '1.4',
     steps: [
-      { say: 'One small ping to Lahore again, but now we write down the time on **every cable**.', do: x => { const T = follow(x); x.panel('table', { custom: T }); x.send('ping', 'pc1', 'lhe-pc'); x.when(() => x.s.trips.length >= 4 && x.sim.now > x.s.trips[3].arrive); } },
+      { say: 'One small ping to Lahore again, but now we write down the time on **every cable**.', do: x => { const T = follow(x); x.panel('table', { custom: T }); x.mark(way(x, 'resolver', 'lhe-pc')); x.send('ping', 'pc1', 'lhe-pc'); x.when(() => x.s.trips.length >= 4 && x.sim.now > x.s.trips[3].arrive); } },
       { say: '**Travelling** (propagation): light needs 5 ms for 1,000 km of glass. Only a shorter cable can help.' },
       { say: '**Sending** (transmission): the router needs time to push out every bit. This packet is 1,400 bytes, so it takes much longer.', do: x => { x.panel('table', { custom: follow(x) }); x.dev.pc1.ping(x.dev['lhe-pc'].address, { count: 1, len: 1372 }); x.when(() => x.s.trips.length >= 4 && x.sim.now > x.s.trips[3].arrive); } },
       { say: '**Waiting** (queuing) is zero here because the cables are empty. The next scenario fills one.' }
@@ -46,11 +49,11 @@ export default [
   {
     id: 'flood', title: 'An attack on a website', book: '1.6', talk: false,
     steps: [
-      { say: x => `A visitor in Karachi opens a website in Lahore. ${x.s.w?.done ? `It takes **${ms(x.s.w.data.ms)}**.` : ''}`, do: x => { x.s.w = x.send('web', 'resolver', 'web', () => x.labs.paint()); x.when(() => x.s.w.done); } },
+      { say: x => `A visitor in Karachi opens a website in Lahore. ${x.s.w?.done ? `It takes **${ms(x.s.w.ms)}**.` : ''}`, do: x => { x.s.w = visit(x, 'resolver'); x.fixed(13); x.when(() => x.s.w.done); } },
       { say: 'An attacker controls five computers in other cities. All of them send rubbish to the website: a **denial of service** attack.', do: x => { x.s.bots = ['hyd-pc', 'suk-pc', 'uet-pc', 'gwd-pc', 'mul-pc'].map(id => { x.note(id.slice(0, 3), 'attacks', {}); return stream(x, id, 'web', 7); }); x.mark(['mul-lhe']); x.fixed(40); x.wait(260); } },
-      { say: x => `The cable into Lahore is full, so the visitor has to wait. ${x.s.v?.done ? (x.s.v.data?.ms ? `The page took **${(x.s.v.data.ms / 1000).toFixed(1)} seconds**.` : 'The page **never came**.') : x.passed > 10000 ? 'After 10 seconds the page is **still not there**.' : ''}`, limit: 12000, do: x => { x.s.v = x.send('web', 'resolver', 'web', () => x.labs.paint()); x.s.v0 = x.sim.now; x.fixed(700); x.when(() => x.s.v.done || x.passed > 10500); } },
+      { say: x => `The cable into Lahore is full, so the visitor has to wait. ${x.s.v?.done ? (x.s.v.ms ? `The page took **${(x.s.v.ms / 1000).toFixed(1)} seconds**.` : 'The page **never came**.') : x.passed > 10000 ? 'After 10 seconds the page is **still not there**.' : ''}`, limit: 12000, do: x => { x.s.v = visit(x, 'resolver'); x.fixed(1100); x.when(() => x.s.v.done || x.passed > 10500); } },
       { say: 'The cure is a **firewall rule** in every city: UDP to this website is thrown away at the first router.', do: x => { for (const id of ['hyd', 'suk', 'uet', 'gwd', 'mul']) { const r = x.dev[id], p = r.ports.find(q => q.len === 24); r.acls['110'] = [{ allow: false, proto: 'udp', src: { net: 0, len: 0 }, dst: { net: x.dev.web.card.ip, len: 32 }, port: null }, { allow: true, proto: 'ip', src: { net: 0, len: 0 }, dst: { net: 0, len: 0 }, port: null }]; p.aclIn = '110'; } x.mark([]); x.hush(); x.fixed(200); x.wait(1500); } },
-      { say: x => `The rubbish stops at the door, and the visitor gets the page in **${x.s.z?.done ? ms(x.s.z.data.ms) : 'a moment'}**.`, do: x => { x.s.z = x.send('web', 'resolver', 'web', () => x.labs.paint()); x.when(() => x.s.z.done); } }
+      { say: x => `The rubbish stops at the door, and the visitor gets the page in **${x.s.z?.done ? ms(x.s.z.ms) : 'a moment'}**.`, do: x => { x.s.z = visit(x, 'resolver'); x.fixed(13); x.when(() => x.s.z.done); } }
     ]
   },
   {

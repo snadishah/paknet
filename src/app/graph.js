@@ -4,6 +4,8 @@ const NS = 'http://www.w3.org/2000/svg', s = (t, a, txt) => { const e = document
 export const LINES = ['#01411c', '#c4620a', '#2f5fb3', '#8a3fa0'];
 const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
 
+const tall = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 1.2, 1.6, 2, 2.4, 3.2, 4, 5, 6, 8, 10].find(m => m * p >= v * 0.999) * p; };
+
 export class Graph {
   // lines: [{ name, points: () => [[ms, value, event], …], color }]; unit: what the height means
   constructor(app, panel, { title, small = '', lines, unit, note = '', limit = null, limitName = '', threshold = null }) {
@@ -11,7 +13,7 @@ export class Graph {
   }
   tick() {
     const W = 500, H = 340, L = 44, R = 14, T = 30, B = 40, data = this.lines.map(l => l.points()), all = data.flat(); if (all.length < 2) { this.svgBox.replaceChildren(h('p', { class: 'empty' }, 'The line starts with the first packet.')); return; } const key = all.length + '|' + all[all.length - 1][0]; if (key === this.k) return; this.k = key;
-    const t0 = Math.min(...data.filter(d => d.length).map(d => d[0][0])), t1 = Math.max(...all.map(p => p[0])), span = Math.max(60, t1 - t0), top = nice(Math.max(this.limit || 0, ...all.map(p => p[1])) * 1.06), x = t => L + (t - t0) / span * (W - L - R), y = v => H - B - v / top * (H - T - B); const g = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': this.unit });
+    const t0 = Math.min(...data.filter(d => d.length).map(d => d[0][0])), t1 = Math.max(...all.map(p => p[0])), span = Math.max(60, t1 - t0), top = tall(Math.max(this.limit || 0, ...all.map(p => p[1])) * 1.06), x = t => L + (t - t0) / span * (W - L - R), y = v => H - B - v / top * (H - T - B); const g = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': this.unit });
     for (let i = 0; i <= 4; i++) { const v = top * i / 4; g.append(s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: i ? '#e3e9e6' : '#9fb0a8', 'stroke-width': 1 }), s('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 12.5, fill: '#4f6159' }, +v.toFixed(v < 10 ? 1 : 0))); } g.append(s('text', { x: 2, y: 14, 'font-size': 13.5, fill: '#4f6159' }, this.unit));
     const sec = nice(span / 5); for (let t = 0; t <= span + 1; t += sec) { g.append(s('text', { x: x(t0 + t), y: H - B + 18, 'text-anchor': 'middle', 'font-size': 12.5, fill: '#4f6159' }, span < 1500 ? Math.round(t) : +(t / 1000).toFixed(1))); } g.append(s('text', { x: W - R, y: H - 5, 'text-anchor': 'end', 'font-size': 13, fill: '#4f6159' }, span < 1500 ? 'milliseconds' : 'seconds'));
     if (this.limit) { g.append(s('line', { x1: L, x2: W - R, y1: y(this.limit), y2: y(this.limit), stroke: '#b92a19', 'stroke-width': 1.5, 'stroke-dasharray': '6 5' }), s('text', { x: W - R, y: y(this.limit) - 6, 'text-anchor': 'end', 'font-size': 13, fill: '#b92a19' }, this.limitName)); }

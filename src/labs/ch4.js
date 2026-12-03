@@ -56,7 +56,7 @@ export default [
     ]
   },
   {
-    id: 'loop', title: 'A packet that runs in circles', book: '4.3.1', view: ['country', null, null, 'middle'],
+    id: 'loop', title: 'A packet that runs in circles', pace: 2, book: '4.3.1', view: ['country', null, null, 'middle'],
     steps: [
       { say: 'Someone made a mistake in Multan: the way to Lahore points **back to Sukkur**. But Sukkur sends Lahore’s packets to Multan.', do: x => { x.console('mul', ['configure terminal', `ip route 198.18.2.0 255.255.255.0 ${farIp(x, 'suk-mul', 'suk')}`, 'end']); x.mark(['suk-mul']); } },
       { say: x => `A ping from Hyderabad is now caught between two routers. Its **TTL** goes down by 1 at each of them${x.s.ttl != null ? `: **${x.s.ttl}**` : ''}.`, do: x => { x.close(); x.capture('hyd-pc'); x.sim.on('route', e => { if (isPing({ ip: e.packet })) { x.s.ttl = e.packet.ttl; x.s.hops = (x.s.hops || 0) + 1; } }); x.shown(() => x.note('mul', () => `TTL ${x.s.ttl ?? 64}`)); x.dev['hyd-pc'].ping('198.18.2.10', { count: 1, wait: 3000, onDone: () => { x.s.end = true; } }); x.when(() => entry(x, isSorry, 'in')); } },
@@ -65,7 +65,7 @@ export default [
     ]
   },
   {
-    id: 'firewall', title: 'A firewall rule', book: '4.4.3 and 8.9', view: ['country', null, null, 'middle'],
+    id: 'firewall', title: 'A firewall rule', pace: 1.9, book: '4.4.3 and 8.9', view: ['country', null, null, 'middle'],
     steps: [
       { say: 'Anyone can ping the computers in Lahore. The company wants to stop that, but the **website must still work**.', do: x => { x.capture('hyd-pc'); x.dev['hyd-pc'].ping('198.18.2.80', { count: 1 }); x.when(() => entry(x, isReply, 'in')); } },
       { say: 'We type an **access list** into the router in Lahore: no ICMP, everything else is fine. Then we hang it on the door to the company.', do: x => { const p = x.dev.lhe.ports.find(q => q.len === 24); x.console('lhe', ['configure terminal', 'access-list 101 deny icmp any any', 'access-list 101 permit ip any any', `interface ${short(p)}`, 'ip access-group 101 out', 'end', 'show access-lists']); } },

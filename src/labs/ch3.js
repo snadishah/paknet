@@ -29,14 +29,14 @@ export default [
     id: 'ports', title: 'Two tabs, one computer', book: '3.2', view: ['country', null, null, 'middle'],
     steps: [
       { say: 'Two tabs in the same browser open the same website. Both packets go to the **same address** and to port 80.', do: x => { x.capture('hyd-pc'); serverTcp(x.net, {}, (x.s.list = [])); for (let i = 0; i < 2; i++) x.sim.in(i * 4, () => webGet(x.dev['hyd-pc'], WEB, SITE, ['/'], {})); x.when(() => x.s.list.length === 2 && x.s.list.every(c => c.established)); } },
-      { say: 'How does the PC know which answer is for which tab? Each tab has its own **source port**. Look at the last column.', do: x => x.panel('table', { custom: { title: 'Connections', small: 'of the web server in Lahore', cols: ['From', 'Their port', 'To my port'], rows: () => x.s.list.map(c => [x.app.nameOfIp(c.raddr), c.rport, c.lport]) } }) },
+      { say: 'How does the PC know which answer is for which tab? Each tab has its own **source port**. Look at the second column.', do: x => x.panel('table', { custom: { title: 'Connections', small: 'of the web server in Lahore', cols: ['From', 'Their port', 'To my port'], rows: () => x.s.list.map(c => [x.app.nameOfIp(c.raddr), c.rport, c.lport]) } }) },
       { say: 'The port numbers are the first thing in the **TCP** layer. Port 80 always means web, 53 means DNS, 25 means email.', do: x => x.packet(isSyn, { open: 'TCP', field: 'Source port' }) }
     ]
   },
   {
     id: 'udp', title: 'A phone call does not wait', book: '3.3 and 3.5.4', talk: false, view: ['country', null, null, 'north'],
     steps: [
-      { say: 'The cable between Lahore and Islamabad is damaged: it **loses 1 packet in 10**. First a phone call, over **UDP**.', do: x => { x.net.link('lhe-isb').loss = 0.1; x.mark(['lhe-isb']); voiceCall(x.dev['lhe-pc'], x.dev['isb-pc'], { seconds: 2, onDone: r => { x.s.v = r; } }); x.fixed(160); x.when(() => x.s.v); } },
+      { say: 'The cable between Lahore and Islamabad is damaged: it **loses 1 packet in 10**. First a phone call, over **UDP**.', do: x => { x.net.link('lhe-isb').loss = 0.1; x.mark(['lhe-isb']); voiceCall(x.dev['lhe-pc'], x.dev['isb-pc'], { seconds: 2, onDone: r => { x.s.v = r; } }); x.fixed(240); x.when(() => x.s.v); } },
       { say: x => `**${x.s.v.got} of ${x.s.v.sent}** pieces of voice arrived. The lost ones are gone: you hear a small click, but the call never stops.` },
       { say: 'Now a file of 300 KB over the same bad cable, with **TCP**.', do: x => { x.dev.web.pages['/file'] = { type: 'application/zip', len: 3e5 }; serverTcp(x.net, {}, (x.s.list = [])); webGet(x.dev['isb-pc'], WEB, SITE, ['/file'], { onPage: (p, i) => { x.s.f = i; } }); x.fixed(300); x.when(() => x.s.f); } },
       { say: x => `Every byte arrived. TCP noticed each hole and sent **${x.s.list[0].stats.resent} packets again**. It took ${sec(x.s.f.ms)}: a file can wait, a voice cannot.` }
@@ -99,7 +99,7 @@ export default [
   {
     id: 'algos', title: 'Tahoe, Reno, CUBIC', book: '3.7.1', talk: false, view: ['country', null, null, 'middle'],
     steps: [
-      { say: 'Three versions of TCP, the same download to Quetta. First **Tahoe** (1988): after a loss it starts again from 1 packet.', do: x => { const run = algo => { const n = buildPakistan(); n.link('uet-pew').queueLimit = 12; const list = serverTcp(n, { algo, startCwnd: 1 }, []); n.dev.web.pages['/film'] = { type: 'video/mp4', len: 3e7 }; webGet(n.dev['uet-pc'], WEB, SITE, ['/film'], {}); n.sim.runFor(9000); const c = list[0], t0 = c.log[0].t; return { points: cwndOf(c)().map(([t, v, e]) => [t - t0, v, e]), mbit: c.una * 8 / 9000 / 1000 }; }; x.s.all = Object.fromEntries(['tahoe', 'reno', 'cubic'].map(a => [a, run(a)])); graph(x, ['tahoe']); } },
+      { say: 'Three versions of TCP, the same download to Quetta. First **Tahoe** (1988): after a loss it starts again from 1 packet.', do: x => { const run = algo => { const n = buildPakistan(); n.link('uet-pew').queueLimit = 12; const list = serverTcp(n, { algo, startCwnd: 1 }, []); n.dev.web.pages['/film'] = { type: 'video/mp4', len: 3e7 }; webGet(n.dev['uet-pc'], WEB, SITE, ['/film'], {}); n.sim.runFor(9000); const c = list[0], t0 = c.log[0].t; return { points: cwndOf(c)().map(([t, v, e]) => [t - t0, v, e]).filter(q => q[0] < 2500), mbit: c.una * 8 / 9000 / 1000 }; }; x.s.all = Object.fromEntries(['tahoe', 'reno', 'cubic'].map(a => [a, run(a)])); graph(x, ['tahoe']); } },
       { say: '**Reno** (1990) trusts the three repeated ACKs. The way still works, so it only halves its window.', do: x => graph(x, ['tahoe', 'reno']) },
       { say: '**CUBIC** (2008) climbs back fast, waits near the old top, then tries more. Windows, Linux and Android use it today.', do: x => graph(x, ['tahoe', 'reno', 'cubic']) },
       { say: x => `In 9 seconds: Tahoe **${x.s.all.tahoe.mbit.toFixed(1)}**, Reno **${x.s.all.reno.mbit.toFixed(1)}**, CUBIC **${x.s.all.cubic.mbit.toFixed(1)} Mbit/s**. The cable could carry 10.` }
@@ -115,7 +115,7 @@ export default [
     ]
   },
   {
-    id: 'synflood', title: 'A thousand hellos', book: '3.5.6', talk: false, view: ['country', null, null, 'north'],
+    id: 'synflood', title: 'A thousand hellos', pace: 2.4, book: '3.5.6', talk: false, view: ['country', null, null, 'north'],
     steps: [
       { say: 'A server keeps a note for each SYN that it answers. This one has room for **8 notes**.', do: x => { const w = x.dev.web; w.listeners.get(80).backlog = 8; x.capture('web'); x.panel('table', { custom: { title: 'Half-open connections', small: 'of the web server, room for 8', cols: ['Who said hello', 'Port', 'State'], rows: () => [...w.conns.values()].map(c => [x.app.nameOfIp(c.raddr), c.rport, c.state === 'SYN_RCVD' ? 'waiting for ACK' : c.state.toLowerCase()]), empty: 'Nobody yet.' } }); x.s.ok = x.send('web', 'isb-pc', 'web'); x.when(() => x.s.ok.done); } },
       { say: 'An attacker in Peshawar sends many SYNs with **false addresses**. The server answers people who never asked, and waits.', do: x => { let i = 0; const a = x.dev['pew-pc'], t = x.sim.every(6, () => { if (++i > 60) return t.stop(); a.send(x.dev.web.card.ip, { proto: 'tcp', src: ((192 << 24) | (2 << 8) | (10 + i)) >>> 0, tcp: { sport: 20000 + i, dport: 80, seq: i * 1000, ack: 0, relSeq: 0, relAck: 0, flags: FLAG.SYN, wnd: 65535, mss: 1460, len: 0, off: 0, stream: null } }); }); x.fixed(40); x.when(() => [...x.dev.web.conns.values()].filter(c => c.state === 'SYN_RCVD').length >= 8); } },
@@ -124,5 +124,5 @@ export default [
     ]
   }
 ];
-function graph(x, list) { const n = { tahoe: 'Tahoe', reno: 'Reno', cubic: 'CUBIC' }, c = { tahoe: '#c4620a', reno: '#2f5fb3', cubic: '#01411c' }; x.panel('graph', { title: 'The same download three times', small: 'congestion window', unit: 'packets', lines: list.map(a => ({ name: n[a], color: c[a], points: () => x.s.all[a].points })) }); }
+function graph(x, list) { const n = { tahoe: 'Tahoe', reno: 'Reno', cubic: 'CUBIC' }, c = { tahoe: '#c4620a', reno: '#2f5fb3', cubic: '#01411c' }; x.panel('graph', { title: 'The same download three times', small: 'the congestion window in the first 2.5 seconds', unit: 'packets', lines: list.map(a => ({ name: n[a], color: c[a], points: () => x.s.all[a].points })) }); }
 void isGet;

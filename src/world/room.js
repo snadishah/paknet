@@ -16,9 +16,9 @@ export class Room extends View {
   constructor(app, city, placeId) {
     super('room'); this.city = city; this.fov = 24; this.packet = 1.3; const s = this.scene, net = app.net, places = placesOf(net, city), place = this.place = places.find(p => p.id === placeId) || places[0]; this.id = place.id;
     const devs = place.machines.map(id => net.dev[id]).filter(Boolean), by = t => devs.filter(d => t.includes(typeOf(d))), hosts = by(['pc', 'laptop', 'server']), switches = by(['switch', 'hub']), routers = by(['router', 'smallrouter']);
-    const gap = hosts.length > 4 ? 1.12 : 1.3, W = this.W = Math.max(6.2, hosts.length * gap + 2.2), D = 3.7; daylight(s, app.renderer, { size: W * 0.62, shadow: 2048 });
+    const gap = hosts.length > 4 ? 1.12 : 1.3, alone = !routers.length && !net.links.some(l => devs.includes(l.a.device) !== devs.includes(l.b.device)), W = this.W = alone ? Math.max(5.6, hosts.length * gap + 0.7) : Math.max(6.2, hosts.length * gap + 2.2), D = 3.7; daylight(s, app.renderer, { size: W * 0.62, shadow: 2048 });
     const spot = new Map(), big = routers.some(r => typeOf(r) === 'router');
-    hosts.forEach((h, i) => spot.set(h, [(i - (hosts.length - 1) / 2) * gap - (routers.length || switches.length ? 0.55 : 0.3), -1.15]));
+    hosts.forEach((h, i) => spot.set(h, [(i - (hosts.length - 1) / 2) * gap - (alone ? 0 : routers.length || switches.length ? 0.55 : 0.3), -1.15]));
     if (hosts.length === 0) { switches.forEach((w, i) => spot.set(w, [-1.5 + i * 1.8, 0.55])); routers.forEach((r, i) => spot.set(r, [0.75 + i * 1.6, -0.2])); }
     else { switches.forEach((w, i) => spot.set(w, [(switches.length > 1 ? -1.75 + i * 2.1 : -0.55), 0.75])); routers.forEach((r, i) => spot.set(r, [W / 2 - 1.15 - i * 1.5, big ? -0.55 : 0.75])); }
 

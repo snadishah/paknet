@@ -9,7 +9,7 @@ function oneByOne(x, host, addr, files, done) { const at = x.sim.now, next = i =
 
 export default [
   {
-    id: 'web', title: 'Open a website', book: '2.2 and 6.7',
+    id: 'web', pace: 1.9, title: 'Open a website', book: '2.2 and 6.7',
     steps: [
       { say: 'You type **www.lahore.example** in Hyderabad. Computers need a number, so the PC first asks the **DNS resolver** in Karachi.', do: x => { x.capture('hyd-pc'); x.panel('arrows', { hosts: ['resolver', 'hyd-pc', 'web'], title: 'Opening a website' }); x.s.w = x.send('web', 'hyd-pc', 'web'); x.when(() => entry(x, isAnswer, 'in')); } },
       { say: 'The answer is **198.18.2.80**. Now the PC says hello to that server with **TCP**: SYN, SYN ACK, ACK.', do: x => x.when(() => entry(x, isGet, 'out')) },
@@ -29,7 +29,7 @@ export default [
     ]
   },
   {
-    id: 'cache', title: 'Ask a second time', book: '2.4.2', view: ['city', 'khi'],
+    id: 'cache', pace: 1.9, title: 'Ask a second time', book: '2.4.2', view: ['city', 'khi'],
     steps: [
       { say: x => `The Office PC asks for a name. The resolver has to ask around the world${x.s.a ? `: **${ms(x.s.a)}**.` : '.'}`, do: x => { lookup(x.dev.pc1, 'www.lahore.example', (_, i) => { x.s.a = i.ms; x.labs.paint(); }); x.when(() => x.s.a); } },
       { say: x => `The Reception PC asks for the same name${x.s.b ? `: **${ms(x.s.b)}**. The resolver remembered it.` : '.'}`, do: x => { lookup(x.dev.pc2, 'www.lahore.example', (_, i) => { x.s.b = i.ms; x.labs.paint(); }); x.when(() => x.s.b); } },
@@ -37,7 +37,7 @@ export default [
     ]
   },
   {
-    id: 'keep', title: 'One connection or many?', book: '2.2.2', view: ['world', null, null, 'east'],
+    id: 'keep', pace: 1.9, title: 'One connection or many?', book: '2.2.2', view: ['world', null, null, 'east'],
     steps: [
       { say: 'Someone in Singapore opens the Lahore page, the old way: **a new connection for each of the 3 files**.', do: x => { x.capture('sin-pc'); x.panel('arrows', { hosts: ['sin-pc', 'web'], title: 'Three connections', max: 80 }); oneByOne(x, 'sin-pc', '198.18.2.80', ['/', '/style.css', '/minar.jpg'], t => { x.s.a = t; }); x.when(() => x.s.a); } },
       { say: x => `That took **${ms(x.s.a)}**. Every file had to say hello first, and every hello is a trip to Pakistan and back.` },
@@ -55,7 +55,7 @@ export default [
     ]
   },
   {
-    id: 'mail', title: 'Send an email', book: '2.3',
+    id: 'mail', pace: 1.9, title: 'Send an email', book: '2.3',
     steps: [
       { say: 'Ali in Lahore writes to sana@uni.example. First DNS must say **which computer takes the mail** for uni.example.', do: x => { x.capture('lhe-pc'); x.panel('arrows', { hosts: ['resolver', 'lhe-pc', 'mail'], title: 'Sending an email', max: 80 }); lookup(x.dev['lhe-pc'], 'uni.example', a => { x.s.a = a; }, 'MX'); x.when(() => x.s.a); } },
       { say: 'The mail server in Islamabad. The two computers now have a small chat called **SMTP**: hello, from, to.', do: x => { sendMail(x.dev['lhe-pc'], x.s.a, { helo: 'lahore', from: 'ali@lahore.example', to: 'sana@uni.example', subject: 'Salam', text: 'See you on Monday.', onDone: () => { x.s.end = true; } }); x.when(() => entry(x, says('354'), 'in')); } },

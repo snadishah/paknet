@@ -31,7 +31,7 @@ export class Bar {
     start(a, n.kind, n.from, n.to, text => this.result(text, true)); void from;
   }
   result(text, see = false) { const r = $('#result'); if (this.lab) return; r.replaceChildren(h('span', {}, text), ...(see && this.app.panel.kind !== 'packets' ? [h('button', { type: 'button', onclick: () => { r.hidden = true; this.app.panel.open('packets'); } }, 'See the packets')] : [])); r.hidden = false; this.place(); clearTimeout(this.t); this.t = setTimeout(() => { r.hidden = true; }, 14000); }
-  place() { const c = (innerWidth - (this.app.panel?.width ? this.app.panel.width + 16 : 0)) / 2; for (const q of ['#bar', '#result', '#tip']) $(q).style.left = c + 'px'; const narrow = innerWidth - (this.app.panel?.width || 0) < 900; this.e.classList.toggle('tight', narrow); }
+  place() { const c = (innerWidth - (this.app.panel?.width ? this.app.panel.width + 16 : 0)) / 2; for (const q of ['#bar', '#result', '#tip']) $(q).style.left = c + 'px'; this.e.style.maxWidth = c * 2 - 40 + 'px'; this.e.classList.toggle('tight', c * 2 < 860); }
   pause() { const p = this.app.player; p.paused = !p.paused; if (!p.paused) { this.app.picked = null; } }
   faster() { const p = this.app.player; p.speed = SPEEDS[(SPEEDS.indexOf(p.speed) + 1) % SPEEDS.length]; this.paint(); }
   tick() { const p = this.app.player; if (p.paused !== this.was) { this.was = p.paused; for (const b of this.e.querySelectorAll('[data-pause], .icon[aria-label=Pause], .icon[aria-label=Play]')) { b.replaceChildren(icon(p.paused ? 'play' : 'pause')); b.setAttribute('aria-label', p.paused ? 'Play' : 'Pause'); } } if (!this.lab) { const n = this.app.capture?.list.length || 0; if (n !== this.n) { this.n = n; this.b.packets.lastChild.textContent = n ? ' ' + n : ''; } } }
