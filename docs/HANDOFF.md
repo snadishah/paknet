@@ -1,4 +1,4 @@
-# Where things stand (branch `rebuild`)
+# Where things stand
 
 Done
 - The network, the consoles, the Wireshark files, 50 scenarios, the four views, all screens, tips, About.
@@ -10,10 +10,14 @@ After the site, done
 - Experiments and charts: `scripts/experiments.mjs`, `scripts/charts.py`, `docs/results/`. Pictures: `docs/pictures/` (`scripts/pictures.mjs`).
 - New Word report: `docs/PAKNET-report-new.docx` (`scripts/report.mjs`). Names and Packet Tracer screenshots are missing; page breaks not checked in Word. The old report with the author's edits is untouched.
 
-Still to do
+Online since 3 December 2026: https://snadishah.github.io/paknet-live/ (repository `snadishah/paknet-live`, the three files of `dist/`; the old site is its tag `globe-version-dec3`). `main` is the new version; the old code is the tag `globe-version-dec3`.
+
+Checked on 3 December 2026: 79 tests, Wireshark, a visitor with a real mouse at three sizes, 354 button presses, and about 4,500 looks for overlapping text.
+
+Still to do (set aside by the author)
 1. Slides with a speaking script (7 to 8 minutes) and which scenarios to show live.
 2. Viva sheet.
-3. Put it online (only after the author says so) and merge to `main` (only after the author says so).
+3. The author: names and Packet Tracer screenshots in the new Word report, and a look at its page breaks.
 
 Good to know
 - `.cache/` (not in git) has the downloaded map tiles and small test tools: `.cache/tour.mjs` plays scenarios and makes picture sheets.

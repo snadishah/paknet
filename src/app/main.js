@@ -24,7 +24,7 @@ class App {
     this.player = new Player(); this.stage = new Stage(this, $('#stage')); this.spinning = true; this.picked = null; this.showRouting = false;
     this.stage.want = t => this.wanted(t); this.panel = new Panel(this); this.bar = new Bar(this); this.tips = new Tips(this); this.labs = new Labs(this);
     this.load(buildPakistan()); this.stage.setInset({ left: Math.round(innerWidth * 0.42), bottom: 20 }, 0.001); this.stage.show('world', null, null, 'start', { instant: true });
-    about(this); $('#go').onclick = () => this.start(); addEventListener('keydown', e => this.key(e)); let last = performance.now();
+    about(this); const go = $('#go'); go.onclick = () => this.start(); go.disabled = false; go.textContent = 'Start'; addEventListener('keydown', e => this.key(e)); let last = performance.now();
     const loop = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; this.player.tick(dt); this.labs.tick(); this.panel.tick(now); this.stage.frame(dt, now, this.player); this.bar.tick(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   }
   // put a network on the stage (the normal one, or a scenario's own)
