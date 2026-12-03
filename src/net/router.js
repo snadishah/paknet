@@ -1,20 +1,21 @@
 // A router: it looks at the destination address of every packet, finds the longest matching line in its
 // table, takes 1 from the TTL, and passes the packet on. It also runs OSPF or RIP to fill that table.
 import { IpDevice } from './stack.js';
-import { Host } from './host.js';
+import { Host, tcpIn } from './host.js';
+import { Bgp } from './bgp.js';
 import { Ospf } from './ospf.js';
 import { Rip } from './rip.js';
 import { ip, ipStr, inNet, netOf, maskOf, BROADCAST, isMulticast, prefixStr } from './addr.js';
 
-const PROCESS_MS = 0.05;
-export const DISTANCE = { C: 0, S: 1, O: 110, R: 120 }; // who is believed first when two sources know the same network (Cisco's numbers)
+const PROCESS_MS = 0.05, NULL = { name: 'Null0', hits: 0 }; // a hole in the ground: what is sent there is thrown away
+export const DISTANCE = { C: 0, S: 1, B: 20, O: 110, R: 120 }; // who is believed first when two sources know the same network (Cisco's numbers)
 
 export class Router extends IpDevice {
   constructor(sim, id, name, { kind = 'router' } = {}) {
     super(sim, id, name); this.kind = kind; this.hostname = name.replace(/[^A-Za-z0-9-]/g, ''); this.ttl = 255;
     this.statics = []; this.table = []; this.ospf = null; this.rip = null; this.acls = {}; this.nat = null; this.dhcp = null;
     this.pings = new Map(); this.nextPing = this.num * 256; this.udp = new Map(); this.count = { forwarded: 0, dropped: 0 };
-    this.sendUnreachable = true;
+    this.sendUnreachable = true; this.nextPort = 49152 + (this.num * 97) % 8000;
   }
   addPort(name, { addr = null, len = 30, mtu = 1500, cost = null } = {}) { const p = super.addPort(name); if (addr) this.setIp(p, addr, len); return Object.assign(p, { mtu, cost, aclIn: null, aclOut: null, inside: false, outside: false, hits: 0 }); }
   isUp(p) { return p.up && p.link?.up && p.ip != null; }
@@ -23,8 +24,8 @@ export class Router extends IpDevice {
   rebuild() {
     const t = [];
     for (const p of this.ports) if (this.isUp(p)) t.push({ net: netOf(p.ip, p.len), len: p.len, via: null, port: p, from: 'C', metric: 0 });
-    for (const s of this.statics) { const p = s.port || this.ports.find(q => this.isUp(q) && inNet(s.via, q.ip, q.len)); if (p && this.isUp(p)) t.push({ ...s, port: p, from: 'S', metric: 0 }); }
-    if (this.ospf) t.push(...this.ospf.routes); if (this.rip) t.push(...this.rip.routes());
+    for (const s of this.statics) { if (s.null) { t.push({ ...s, port: NULL, from: 'S', metric: 0 }); continue; } const p = s.port || this.ports.find(q => this.isUp(q) && inNet(s.via, q.ip, q.len)); if (p && this.isUp(p)) t.push({ ...s, port: p, from: 'S', metric: 0 }); }
+    if (this.ospf) t.push(...this.ospf.routes); if (this.rip) t.push(...this.rip.routes()); if (this.bgp) t.push(...this.bgp.routes());
     // for each network keep only the most trusted source, and from that the cheapest way
     const best = new Map(); for (const r of t) { const k = r.net + '/' + r.len, b = best.get(k); if (!b || DISTANCE[r.from] < DISTANCE[b.from] || (r.from === b.from && r.metric < b.metric)) best.set(k, r); }
     const old = new Map(this.table.map(r => [r.net + '/' + r.len, r])); this.table = [...best.values()].sort((a, b) => b.len - a.len || a.net - b.net);
@@ -36,7 +37,8 @@ export class Router extends IpDevice {
   // longest prefix wins: the most exact line that fits
   lookup(dst) { for (const r of this.table) if (inNet(dst, r.net, r.len)) return r; return null; }
   route(prefixText, via) { const [a, l] = prefixText.split('/'); this.statics.push({ net: netOf(ip(a), +l), len: +l, via: ip(via) }); this.rebuild(); }
-  linkChanged(port, up) { for (const [a, e] of this.arp) if (e.port === port && !e.still) this.arp.delete(a); this.ospf?.portChanged(port, up); this.rip?.portChanged(port, up); this.rebuild(); }
+  hole(prefixText) { const [a, l] = prefixText.split('/'); this.statics.push({ net: netOf(ip(a), +l), len: +l, via: null, null: true }); this.rebuild(); }
+  linkChanged(port, up) { for (const [a, e] of this.arp) if (e.port === port && !e.still) this.arp.delete(a); this.ospf?.portChanged(port, up); this.rip?.portChanged(port, up); this.bgp?.portChanged(port, up); this.rebuild(); }
   setPort(port, up) { if (port.up === up) return; port.up = up; const other = port.link?.other(port); this.linkChanged(port, up); other?.device.linkChanged?.(other, up && other.up); this.sim.emit('link', { link: port.link, up }); }
 
   /* ---------- packets that arrive ---------- */
@@ -52,6 +54,7 @@ export class Router extends IpDevice {
     if (packet.ttl <= 1) { this.count.dropped++; this.sim.emit('drop', { packet, device: this, why: 'the TTL reached 0' }); return this.trouble(inPort, packet, 11, 0); }
     const r = this.lookup(packet.dst);
     if (!r) { this.count.dropped++; this.sim.emit('drop', { packet, device: this, why: 'no route to that network' }); return this.trouble(inPort, packet, 3, 0); }
+    if (r.null) { this.count.dropped++; return this.sim.emit('drop', { packet, device: this, why: 'this router throws it away on purpose' }); }
     let p = { ...packet, ttl: packet.ttl - 1 };
     this.sim.emit('route', { device: this, packet: p, route: r, inPort });
     if (!this.allowed(r.port.aclOut, p)) return this.blocked(inPort, packet);
@@ -73,6 +76,7 @@ export class Router extends IpDevice {
 
   local(port, p) {
     this.sim.emit('deliver', { device: this, packet: p });
+    if (p.proto === 'tcp' && this.listeners) return tcpIn(this, p, p.dst);
     if (p.proto === 'ospf') return this.ospf?.receive(port, p);
     if (p.proto === 'icmp') return Host.prototype.onIcmp.call(this, p);
     if (p.proto === 'udp') { if (p.udp.rip) return this.rip?.receive(port, p); if (p.udp.dhcp) return this.dhcp && this.dhcpServer(port, p); if (p.dst !== BROADCAST && !isMulticast(p.dst)) this.trouble(port, p, 3, 3); }
@@ -110,11 +114,12 @@ export class Router extends IpDevice {
   }
 
   /* ---------- routing protocols ---------- */
+  startBgp(opts) { this.bgp = new Bgp(this, opts); this.bgp.start(); }
   startOspf(opts) { this.stopRouting(); this.ospf = new Ospf(this, opts); this.ospf.start(); }
   startRip(opts) { this.stopRouting(); this.rip = new Rip(this, opts); this.rip.start(); }
   stopRouting() { this.ospf?.stop(); this.rip?.stop(); this.ospf = this.rip = null; this.rebuild(); }
 }
-Router.prototype.ping = Host.prototype.ping; Router.prototype.traceroute = Host.prototype.traceroute;
+Router.prototype.connect = Host.prototype.connect; Router.prototype.port16 = Host.prototype.port16; Router.prototype.ping = Host.prototype.ping; Router.prototype.traceroute = Host.prototype.traceroute;
 
 function rewrite(p, { src, dst, sport, dport }) {
   const q = { ...p, _len: undefined }; if (src != null) q.src = src; if (dst != null) q.dst = dst;

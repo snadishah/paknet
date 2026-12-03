@@ -23,6 +23,17 @@ export function describe(f) {
   }
   const t = p.tcp, piece = t.len ? t.stream.startsIn(t.off, t.len) : null, flags = flagText(t.flags);
   const tcp = `${t.sport} → ${t.dport} [${flags}] Seq=${t.relSeq}${t.flags & FLAG.ACK ? ` Ack=${t.relAck}` : ''} Win=${Math.min(65535, t.wnd)} Len=${t.len}${t.flags & FLAG.SYN ? ` MSS=${t.mss}` : ''}`;
-  const easy = t.flags & FLAG.SYN ? (t.flags & FLAG.ACK ? 'Yes! Can you hear me too?' : 'Hello, can we talk?') : t.flags & FLAG.RST ? 'No, closed' : t.flags & FLAG.FIN ? "I'm done. Goodbye" : t.len ? (piece ? piece.label : `Bytes ${t.relSeq} to ${t.relSeq + t.len - 1}`) : `Got everything up to byte ${t.relAck - 1}`;
+  const easy = t.flags & FLAG.SYN ? (t.flags & FLAG.ACK ? 'Yes! Can you hear me too?' : 'Hello, can we talk?') : t.flags & FLAG.RST ? 'No, closed' : t.flags & FLAG.FIN ? "I'm done. Goodbye" : t.len ? (piece ? piece.easy || piece.label : `Bytes ${t.relSeq} to ${t.relSeq + t.len - 1}`) : `Got everything up to byte ${t.relAck - 1}`;
   return { ...out, proto: piece?.proto || 'TCP', info: piece ? piece.label : (t.again ? '[TCP Retransmission] ' : '') + tcp, easy: (t.again ? 'Again: ' : '') + easy, bad: !!t.again, syn: !!(t.flags & (FLAG.SYN | FLAG.FIN)), tcp };
+}
+
+// the name of the packet, as short as possible: what students call it
+export function tagOf(f) {
+  if (f.arp) return f.arp.op === 1 ? 'ARP request' : 'ARP reply';
+  const p = f.ip; if (p.frag && (p.frag.off > 0 || p.frag.more)) return 'Fragment';
+  if (p.proto === 'icmp') return p.icmp.type === 8 ? 'Ping' : p.icmp.type === 0 ? 'Reply' : 'ICMP';
+  if (p.proto === 'ospf') return { 1: 'Hello', 4: 'LS Update', 5: 'LS Ack' }[p.ospf.type];
+  if (p.proto === 'udp') { const u = p.udp; return u.dns ? (u.dns.qr ? 'DNS answer' : 'DNS query') : u.dhcp ? 'DHCP ' + { 1: 'Discover', 2: 'Offer', 3: 'Request', 5: 'ACK' }[u.dhcp.type] : u.rip ? 'RIP' : u.rtp ? 'Voice' : u.ack != null ? 'ACK ' + u.ack : u.seq != null ? 'Packet ' + u.seq : 'UDP'; }
+  const t = p.tcp, F = FLAG; if (t.flags & F.SYN) return t.flags & F.ACK ? 'SYN ACK' : 'SYN'; if (t.flags & F.RST) return 'RST'; if (t.flags & F.FIN) return 'FIN';
+  if (!t.len) return 'ACK'; const piece = t.stream.startsIn(t.off, t.len); return piece?.proto || (t.again ? 'Again' : 'Data');
 }

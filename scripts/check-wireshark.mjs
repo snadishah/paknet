@@ -10,6 +10,7 @@ import { Switch } from '../src/net/device.js';
 import { Link } from '../src/net/link.js';
 import { Host } from '../src/net/host.js';
 import { Sim } from '../src/net/sim.js';
+import { buildCompanies } from '../src/net/companies.js';
 
 const TSHARK = ['/Applications/Wireshark.app/Contents/MacOS/tshark', '/usr/bin/tshark', '/usr/local/bin/tshark', 'C:\\Program Files\\Wireshark\\tshark.exe'].find(existsSync);
 if (!TSHARK) { console.log('Wireshark is not installed here, so there is nothing to check against.'); process.exit(0); }
@@ -29,6 +30,8 @@ const runs = {
   'RIP': () => { const n = buildPakistan({ routing: 'rip' }), c = new Capture(n.sim, n.dev.suk.ports[1]); n.cut('mul-lhe'); n.sim.runFor(70000); return [c, ['rip']]; },
   'a lost packet (TCP sends again)': n => { const c = new Capture(n.sim, n.dev['khr-pc'].card); n.link('mul-lhe').loss = 0.03; const h = n.dev['suk-pc'], c2 = new Capture(n.sim, h.card); apps.webGet(h, '198.18.2.80', 'www.lahore.example', ['/big']); n.sim.runFor(4000); c.stop(); return [c2, ['tcp', 'http']]; },
   'Go-Back-N over UDP': n => { const c = new Capture(n.sim, n.dev['pew-pc'].card); n.link('isb-pew').loss = 0.1; apps.reliableSend(n.dev['pew-pc'], n.dev['lhe-pc'], { mode: 'gbn' }); n.sim.runFor(9000); return [c, ['udp']]; },
+  'BGP (the 2008 hijack)': () => { const n = buildCompanies(), c = new Capture(n.sim, n.dev.ptcl.ports[0]); n.dev.ptcl.hole('208.65.153.0/24'); n.dev.ptcl.bgp.announce('208.65.153.0/24'); n.sim.runFor(65000); n.dev.ptcl.bgp.withdraw('208.65.153.0/24'); n.sim.runFor(3000); return [c, ['bgp', 'tcp']]; },
+  'BGP says hello': () => { const n = buildCompanies({ warmMs: 0 }), c = new Capture(n.sim, n.dev.pccw.ports[0]); n.sim.runFor(5000); return [c, ['bgp', 'tcp']]; },
   'VLAN tags': () => {
     const sim = new Sim(), a = new Switch(sim, 'a', 'A'), b = new Switch(sim, 'b', 'B'), x = new Host(sim, 'x', 'X', { addr: '192.168.10.1' }), y = new Host(sim, 'y', 'Y', { addr: '192.168.10.2' });
     new Link(sim, a.addPort('Fa0/1', { vlan: 10 }), x.card, {}); new Link(sim, b.addPort('Fa0/1', { vlan: 10 }), y.card, {}); const t = a.addPort('Fa0/24', { trunk: true }); new Link(sim, t, b.addPort('Fa0/24', { trunk: true }), {});

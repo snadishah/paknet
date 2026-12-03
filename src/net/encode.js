@@ -3,8 +3,9 @@
 //
 // Formats: Ethernet II, 802.1Q (VLAN tag), ARP (RFC 826), IPv4 (RFC 791), ICMP (RFC 792),
 // UDP (RFC 768), TCP (RFC 9293), DNS (RFC 1035), DHCP (RFC 2131), RIPv2 (RFC 2453),
-// OSPFv2 (RFC 2328), RTP (RFC 3550), BGP-4 (RFC 4271, see bgp-message.js).
+// OSPFv2 (RFC 2328), RTP (RFC 3550), BGP-4 (RFC 4271, see bgp.js).
 import { ipStr, macBytes, maskOf } from './addr.js';
+import { bgpFields } from './bgp.js';
 
 /* ---------- the writer ---------- */
 class Writer {
@@ -222,14 +223,16 @@ function tcpLayer(w, p, t) {
   w.end();
   if (t.len) {
     const data = t.stream.bytes(t.off, t.len), piece = t.stream.startsIn(t.off, t.len), proto = t.stream.protoAt(t.off) || 'Data';
-    const text = t.stream.text(t.off, t.len);
-    w.layer(proto, piece?.label || `${t.len} bytes of a longer message`);
-    if (text) for (const line of text.split('\r\n').slice(0, 14)) if (line) w.field('', line.slice(0, 90), '', [...new TextEncoder().encode(line.slice(0, 0))]);
-    w.field('Data', `${t.len} bytes`, '', data);
+    const text = t.stream.text(t.off, t.len), L = w.layer(proto, piece?.easy || piece?.label || `${t.len} bytes of a longer message`), from = w.at;
+    if (piece?.msg && piece.len <= t.len) for (const [name, value, why, off, len] of bgpFields(piece.msg)) L.fields.push({ name, value, why, start: from + off, len });
+    else if (text) { let o = 0; for (const line of text.split('\r\n').slice(0, 16)) { if (line) { const i = line.indexOf(': '), head = i > 0 && i < 24; L.fields.push({ name: head ? line.slice(0, i) : o ? 'Text' : 'First line', value: (head ? line.slice(i + 2) : line).slice(0, 120), why: head ? HEADER[line.slice(0, i).toLowerCase()] || 'A note for the other side.' : o ? 'What the message says.' : 'The question or the answer itself.', start: from + o, len: line.length }); } o += line.length + 2; } }
+    if (piece?.msg || text) w.raw(data); else w.field('Data', `${t.len} bytes`, 'A piece of the file.', data);
   }
   w.end();
   const len = w.at - start, sum = checksum(w.b, start, w.at, pseudo(p.src, p.dst, 6, len)); w.set16(c.start, sum); c.value = hex4(sum);
 }
+
+const HEADER = { host: 'One computer can have many websites. This says which one.', 'user-agent': 'Which program is asking.', 'content-type': 'What kind of file this is.', 'content-length': 'How many bytes will follow.', connection: 'Whether to keep this TCP connection for the next file.', server: 'Which program is answering.', from: 'Who wrote the email. Nobody checks this here.', to: 'Who should read it.', subject: 'The title of the email.', location: 'Look there instead.' };
 
 /* ---------- OSPF ---------- */
 const OSPF_EASY = { 1: "Hello, I'm still here", 4: 'News about the map of the network', 5: 'I got your news' };

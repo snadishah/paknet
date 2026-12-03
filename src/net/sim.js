@@ -26,7 +26,7 @@ export class Sim {
   runUntil(t) { while (this.nextTime() <= t) this.step(); this.now = Math.max(this.now, t); }
   runFor(ms) { this.runUntil(this.now + ms); }
   // run until something is true (or give up)
-  runTill(test, limit = 60000) { const end = this.now + limit; while (!test() && this.nextTime() <= end) this.step(); return test(); }
+  runTill(test, limit = 60000) { const end = this.now + limit; while (!test() && this.now < end) { const t = this.nextTime(); if (t > this.now + 20) this.now = Math.min(end, this.now + 20); else this.step(); } return test(); }
 
   // repeatable random numbers, so every run of a scenario is the same
   random() { let t = (this.seed += 0x6d2b79f5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }

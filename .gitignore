@@ -7,3 +7,4 @@ dist/v1.html
 .verify/
 dist/
 .env
+.cache/

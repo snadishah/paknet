@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAKNET</title>
+<meta name="description" content="Send a packet across Pakistan, open it, and see why it went that way.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2301411c'/%3E%3Crect x='3.5' y='3.5' width='25' height='25' rx='3.5' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M9 16h11M16 11.5l5 4.5-5 4.5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="starting">
+<main id="stage" aria-label="Map"></main>
+<nav id="crumbs" aria-label="Where you are"></nav>
+<section id="start">
+  <h1>PAKNET</h1>
+  <p>Send a packet across Pakistan and see every step it takes.</p>
+  <button id="go" class="main big" type="button">Start</button>
+</section>
+<div id="tip" role="status" hidden></div>
+<div id="result" role="status" hidden></div>
+<footer id="bar"></footer>
+<aside id="panel" hidden></aside>
+<div id="pop" hidden></div>
+<section id="menu" hidden aria-label="Scenarios"></section>
+<script src="app.js"></script>
+</body>
+</html>

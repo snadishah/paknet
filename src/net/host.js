@@ -40,15 +40,7 @@ export class Host extends IpDevice {
       const h = this.udp.get(p.udp.dport); if (h) return h(p);
       if (p.dst !== BROADCAST) this.send(p.src, { proto: 'icmp', icmp: { type: 3, code: 3, orig: p } }); return;
     }
-    if (p.proto === 'tcp') {
-      const t = p.tcp, c = this.conns.get(`${t.dport}|${p.src}|${t.sport}`); if (c) return c.segment(t);
-      const l = this.listeners.get(t.dport);
-      if (l && t.flags & FLAG.SYN && !(t.flags & FLAG.ACK)) {
-        if (l.backlog && [...this.conns.values()].filter(x => x.lport === t.dport && x.state === 'SYN_RCVD').length >= l.backlog) { this.sim.emit('drop', { packet: p, device: this, why: 'too many half-open connections' }); return; }
-        const conn = new TcpConnection(this, { laddr: this.card.ip, lport: t.dport, raddr: p.src, rport: t.sport, ...l.opts }); this.conns.set(conn.key, conn); l.onConnection(conn); conn.accept(t); return;
-      }
-      if (!(t.flags & FLAG.RST)) this.send(p.src, { proto: 'tcp', tcp: { sport: t.dport, dport: t.sport, seq: t.ack, ack: (t.seq + t.len + 1) >>> 0, relSeq: 0, relAck: 1, flags: FLAG.RST | FLAG.ACK, wnd: 0, mss: 1460, len: 0, off: 0, stream: null } });
-    }
+    if (p.proto === 'tcp') return tcpIn(this, p, this.card.ip);
   }
   onIcmp(p) {
     const i = p.icmp;
@@ -64,7 +56,7 @@ export class Host extends IpDevice {
   bind(port, fn) { this.udp.set(port, fn); return port; }
   sendUdp(dst, sport, dport, body) { return this.send(ip(dst), { proto: 'udp', udp: { sport, dport, ...body } }); }
   listen(port, onConnection, opts = {}, backlog = 0) { this.listeners.set(port, { onConnection, opts, backlog }); }
-  connect(dst, port, opts = {}) { const c = new TcpConnection(this, { laddr: this.card.ip, lport: opts.lport || this.port16(), raddr: ip(dst), rport: port, ...opts }); this.conns.set(c.key, c); c.startCwnd = opts.startCwnd; c.onOpen = opts.onOpen; c.onRead = opts.onRead; c.onEnd = opts.onEnd; c.onPeerClose = opts.onPeerClose; c.connect(); return c; }
+  connect(dst, port, opts = {}) { const c = new TcpConnection(this, { laddr: this.card ? this.card.ip : this.lookup(ip(dst)).port.ip, lport: opts.lport || this.port16(), raddr: ip(dst), rport: port, ...opts }); this.conns.set(c.key, c); c.startCwnd = opts.startCwnd; c.onOpen = opts.onOpen; c.onRead = opts.onRead; c.onEnd = opts.onEnd; c.onPeerClose = opts.onPeerClose; c.connect(); return c; }
 
   /* ---------- ping and traceroute ---------- */
   ping(dst, { count = 4, len = 56, every = 1000, wait = 2000, ttl = 64, df = false, onReply, onDone } = {}) {
@@ -84,5 +76,15 @@ export class Host extends IpDevice {
     } });
     probe(1); return hops;
   }
+}
+// a TCP segment has arrived: find its connection, or open one if a program listens on that port
+export function tcpIn(d, p, me) {
+  const t = p.tcp, c = d.conns.get(`${t.dport}|${p.src}|${t.sport}`); if (c) return c.segment(t);
+  const l = d.listeners.get(t.dport);
+  if (l && t.flags & FLAG.SYN && !(t.flags & FLAG.ACK)) {
+    if (l.backlog && [...d.conns.values()].filter(x => x.lport === t.dport && x.state === 'SYN_RCVD').length >= l.backlog) { d.sim.emit('drop', { packet: p, device: d, why: 'too many half-open connections' }); return; }
+    const conn = new TcpConnection(d, { laddr: me, lport: t.dport, raddr: p.src, rport: t.sport, ...l.opts }); d.conns.set(conn.key, conn); l.onConnection(conn); conn.accept(t); return;
+  }
+  if (!(t.flags & FLAG.RST)) d.send(p.src, { proto: 'tcp', src: me, tcp: { sport: t.dport, dport: t.sport, seq: t.ack, ack: (t.seq + t.len + 1) >>> 0, relSeq: 0, relAck: 1, flags: FLAG.RST | FLAG.ACK, wnd: 0, mss: 1460, len: 0, off: 0, stream: null } });
 }
 export { ipLength };

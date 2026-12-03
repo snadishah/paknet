@@ -7,7 +7,7 @@
 //       which are about 1,000 times smaller than in reality so that you can see single packets.
 import { Sim } from './sim.js';
 import { Link } from './link.js';
-import { Switch, resetDeviceCount } from './device.js';
+import { Switch, Hub, resetDeviceCount } from './device.js';
 import { Host } from './host.js';
 import { Router } from './router.js';
 import { dnsServer, dnsResolver, webServer, mailServer } from './apps.js';
@@ -42,7 +42,7 @@ export const distance = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat
 
 const PAGE = `<html>\r\n<head><title>Lahore</title><link href="/style.css"></head>\r\n<body>\r\n<h1>Salam from Lahore</h1>\r\n<img src="/minar.jpg">\r\n<p>${'Minar-e-Pakistan is 70 metres high. '.repeat(10)}</p>\r\n</body>\r\n</html>\r\n`;
 
-export function buildPakistan({ seed = 7, routing = 'ospf', rip = {}, warmMs = null } = {}) {
+export function buildPakistan({ seed = 7, routing = 'ospf', rip = {}, warmMs = null, officeHub = false } = {}) {
   resetDeviceCount();
   const sim = new Sim(seed), dev = {}, links = [], net = { sim, dev, links, routing };
 
@@ -76,7 +76,7 @@ export function buildPakistan({ seed = 7, routing = 'ospf', rip = {}, warmMs = n
   const office = dev.office = new Router(sim, 'office', 'Office router', { kind: 'office' });
   const out = office.addPort('GigabitEthernet0/0', { addr: '198.18.1.2', len: 24 }), inn = office.addPort('GigabitEthernet1/0', { addr: '192.168.1.1', len: 24 }); out.outside = true; inn.inside = true;
   join(dev['khi-sw'], out, 10, 0.05); office.useNat(); office.route('0.0.0.0/0', '198.18.1.1'); office.useDhcp(inn, { from: '192.168.1.100', to: '192.168.1.150', dns: '198.18.1.53' });
-  const osw = dev['office-sw'] = new Switch(sim, 'office-sw', 'Office switch'); osw.gateway = inn; join(osw, inn);
+  const osw = dev['office-sw'] = officeHub ? new Hub(sim, 'office-sw', 'Office hub') : new Switch(sim, 'office-sw', 'Office switch'); osw.gateway = inn; join(osw, inn);
   host(osw, 'pc1', 'Office PC', '192.168.1.10'); host(osw, 'pc2', 'Reception PC', '192.168.1.11'); host(osw, 'laptop', 'New laptop', null, { gw: null, dns: null, kind: 'laptop' });
 
   // Lahore: a web server and the name server that owns lahore.example

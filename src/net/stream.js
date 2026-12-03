@@ -8,9 +8,9 @@ export class Stream {
   constructor() { this.pieces = []; this.length = 0; }
 
   // piece: { text } or { len }, with an optional label such as 'GET /index.html HTTP/1.1'
-  add({ text = null, len = 0, label = null, proto = null, bytes = null }) {
+  add({ text = null, len = 0, label = null, easy = null, proto = null, bytes = null, msg = null }) {
     const data = bytes || (text != null ? enc.encode(text) : null);
-    const piece = { start: this.length, len: data ? data.length : len, data, label, proto, isText: text != null };
+    const piece = { start: this.length, len: data ? data.length : len, data, label, easy, proto, msg, isText: text != null };
     this.pieces.push(piece); this.length += piece.len;
     return piece;
   }
