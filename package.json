@@ -21,7 +21,8 @@
     "size": "node scripts/size.mjs",
     "cables": "node scripts/fetch-cables.mjs",
     "roads": "node scripts/fetch-roads.mjs",
-    "streets": "node scripts/fetch-streets.mjs"
+    "streets": "node scripts/fetch-streets.mjs",
+    "check:wireshark": "node scripts/check-wireshark.mjs"
   },
   "dependencies": {
     "satellite.js": "^7.2.0",
@@ -39,5 +40,6 @@
     "topojson-client": "^3.1.0",
     "vitest": "^5.1.1",
     "world-atlas": "^2.0.2"
-  }
+  },
+  "type": "module"
 }
