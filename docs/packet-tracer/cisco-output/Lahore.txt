@@ -1,0 +1,19 @@
+Lahore#show ip route ospf
+     10.0.0.0/30 is subnetted, 12 subnets
+O       10.0.1.0 [110/165] via 10.0.5.1, 00:07:41, GigabitEthernet0/0
+O       10.0.2.0 [110/143] via 10.0.5.1, 00:07:41, GigabitEthernet0/0
+O       10.0.3.0 [110/104] via 10.0.5.1, 00:07:41, GigabitEthernet0/0
+O       10.0.4.0 [110/49] via 10.0.6.1, 00:07:41, GigabitEthernet1/0
+O       10.0.7.0 [110/56] via 10.0.6.1, 00:07:06, GigabitEthernet1/0
+O       10.0.9.0 [110/61] via 10.0.8.2, 00:06:56, GigabitEthernet2/0
+O       10.0.10.0 [110/241] via 10.0.8.2, 00:06:27, GigabitEthernet2/0
+O       10.0.11.0 [110/154] via 10.0.5.1, 00:06:27, GigabitEthernet0/0
+O       10.0.12.0 [110/152] via 10.0.8.2, 00:06:27, GigabitEthernet2/0
+O    198.18.1.0 [110/166] via 10.0.5.1, 00:07:41, GigabitEthernet0/0
+O    198.18.3.0 [110/41] via 10.0.8.2, 00:07:06, GigabitEthernet2/0
+O    198.18.4.0 [110/62] via 10.0.8.2, 00:06:46, GigabitEthernet2/0
+O    198.18.5.0 [110/153] via 10.0.8.2, 00:06:27, GigabitEthernet2/0
+O    198.18.7.0 [110/48] via 10.0.5.1, 00:07:41, GigabitEthernet0/0
+O    198.18.8.0 [110/19] via 10.0.6.1, 00:07:41, GigabitEthernet1/0
+O    198.18.9.0 [110/105] via 10.0.5.1, 00:07:41, GigabitEthernet0/0
+O    198.18.10.0 [110/144] via 10.0.5.1, 00:07:41, GigabitEthernet0/0

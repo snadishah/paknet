@@ -1,0 +1,19 @@
+Multan#show ip route ospf
+     10.0.0.0/30 is subnetted, 11 subnets
+O       10.0.1.0 [110/118] via 10.0.3.1, 00:22:33, GigabitEthernet0/0
+O       10.0.2.0 [110/96] via 10.0.3.1, 00:22:33, GigabitEthernet0/0
+O       10.0.6.0 [110/49] via 10.0.4.2, 00:21:51, GigabitEthernet1/0
+O       10.0.7.0 [110/69] via 10.0.4.2, 00:21:11, GigabitEthernet1/0
+O       10.0.8.0 [110/89] via 10.0.4.2, 00:02:24, GigabitEthernet1/0
+O       10.0.9.0 [110/90] via 10.0.4.2, 00:21:01, GigabitEthernet1/0
+O       10.0.10.0 [110/196] via 10.0.3.1, 00:20:41, GigabitEthernet0/0
+O       10.0.11.0 [110/107] via 10.0.3.1, 00:20:51, GigabitEthernet0/0
+O       10.0.12.0 [110/181] via 10.0.4.2, 00:20:41, GigabitEthernet1/0
+O    198.18.1.0 [110/119] via 10.0.3.1, 00:22:33, GigabitEthernet0/0
+O    198.18.2.0 [110/50] via 10.0.4.2, 00:02:24, GigabitEthernet1/0
+O    198.18.3.0 [110/70] via 10.0.4.2, 00:21:01, GigabitEthernet1/0
+O    198.18.4.0 [110/91] via 10.0.4.2, 00:21:01, GigabitEthernet1/0
+O    198.18.5.0 [110/108] via 10.0.3.1, 00:20:41, GigabitEthernet0/0
+O    198.18.8.0 [110/32] via 10.0.4.2, 00:22:01, GigabitEthernet1/0
+O    198.18.9.0 [110/58] via 10.0.3.1, 00:22:33, GigabitEthernet0/0
+O    198.18.10.0 [110/97] via 10.0.3.1, 00:22:33, GigabitEthernet0/0

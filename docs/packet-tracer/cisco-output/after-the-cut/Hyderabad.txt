@@ -1,0 +1,19 @@
+Hyderabad#show ip route ospf
+     10.0.0.0/30 is subnetted, 11 subnets
+O       10.0.3.0 [110/96] via 10.0.2.2, 00:22:07, GigabitEthernet1/0
+O       10.0.4.0 [110/127] via 10.0.2.2, 00:21:35, GigabitEthernet1/0
+O       10.0.6.0 [110/145] via 10.0.2.2, 00:21:22, GigabitEthernet1/0
+O       10.0.7.0 [110/165] via 10.0.2.2, 00:20:33, GigabitEthernet1/0
+O       10.0.8.0 [110/185] via 10.0.2.2, 00:01:58, GigabitEthernet1/0
+O       10.0.9.0 [110/186] via 10.0.2.2, 00:20:33, GigabitEthernet1/0
+O       10.0.10.0 [110/111] via 10.0.1.1, 00:20:11, GigabitEthernet0/0
+O       10.0.11.0 [110/89] via 10.0.2.2, 00:20:11, GigabitEthernet1/0
+O       10.0.12.0 [110/180] via 10.0.2.2, 00:20:11, GigabitEthernet1/0
+O    198.18.1.0 [110/23] via 10.0.1.1, 00:22:54, GigabitEthernet0/0
+O    198.18.2.0 [110/146] via 10.0.2.2, 00:01:58, GigabitEthernet1/0
+O    198.18.3.0 [110/166] via 10.0.2.2, 00:20:33, GigabitEthernet1/0
+O    198.18.4.0 [110/181] via 10.0.2.2, 00:20:11, GigabitEthernet1/0
+O    198.18.5.0 [110/90] via 10.0.2.2, 00:20:11, GigabitEthernet1/0
+O    198.18.7.0 [110/97] via 10.0.2.2, 00:21:57, GigabitEthernet1/0
+O    198.18.8.0 [110/128] via 10.0.2.2, 00:21:35, GigabitEthernet1/0
+O    198.18.9.0 [110/40] via 10.0.2.2, 00:22:30, GigabitEthernet1/0

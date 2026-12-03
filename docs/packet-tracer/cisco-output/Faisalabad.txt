@@ -1,0 +1,19 @@
+Faisalabad#show ip route ospf
+     10.0.0.0/30 is subnetted, 12 subnets
+O       10.0.1.0 [110/149] via 10.0.4.1, 00:07:16, GigabitEthernet0/0
+O       10.0.2.0 [110/127] via 10.0.4.1, 00:07:16, GigabitEthernet0/0
+O       10.0.3.0 [110/88] via 10.0.4.1, 00:07:16, GigabitEthernet0/0
+O       10.0.5.0 [110/65] via 10.0.6.2, 00:06:56, GigabitEthernet1/0
+O       10.0.8.0 [110/58] via 10.0.6.2, 00:06:14, GigabitEthernet1/0
+O       10.0.9.0 [110/59] via 10.0.7.2, 00:06:14, GigabitEthernet2/0
+O       10.0.10.0 [110/227] via 10.0.4.1, 00:05:52, GigabitEthernet0/0
+O       10.0.11.0 [110/138] via 10.0.4.1, 00:05:52, GigabitEthernet0/0
+O       10.0.12.0 [110/150] via 10.0.7.2, 00:05:52, GigabitEthernet2/0
+O    198.18.1.0 [110/150] via 10.0.4.1, 00:07:16, GigabitEthernet0/0
+O    198.18.2.0 [110/19] via 10.0.6.2, 00:06:56, GigabitEthernet1/0
+O    198.18.3.0 [110/39] via 10.0.7.2, 00:06:14, GigabitEthernet2/0
+O    198.18.4.0 [110/60] via 10.0.7.2, 00:06:14, GigabitEthernet2/0
+O    198.18.5.0 [110/139] via 10.0.4.1, 00:05:52, GigabitEthernet0/0
+O    198.18.7.0 [110/32] via 10.0.4.1, 00:07:16, GigabitEthernet0/0
+O    198.18.9.0 [110/89] via 10.0.4.1, 00:07:16, GigabitEthernet0/0
+O    198.18.10.0 [110/128] via 10.0.4.1, 00:07:16, GigabitEthernet0/0

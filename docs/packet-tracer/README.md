@@ -1,31 +1,63 @@
-# Build it in Packet Tracer
+# PAKNET in Cisco Packet Tracer
 
-You build the same nine cities in Cisco Packet Tracer and check that Cisco's routers choose **the same ways** as PAKNET's. About 1½ to 2 hours. For the viva this is the strongest proof you can have.
+Nine cities of PAKNET are built in Cisco Packet Tracer 9 with the commands that PAKNET writes: **open `PAKNET.pkt`**. It has 9 routers, 9 switches, 9 PCs and 12 cables between the cities, with the same addresses and the same costs.
 
-You need: 9 routers, 9 switches, 9 PCs. Save often (Cmd+S).
+![The network in Packet Tracer](pictures/network.jpg)
 
-## 1. Put the routers (25 min)
-1. Bottom left: **Network Devices → Routers → PT-Empty** (the generic empty router). Drag 9 of them onto the screen, roughly where the cities are.
-2. Click a router → **Physical** tab. Switch the **power off** (the switch on the picture).
-3. Drag the module **PT-ROUTER-NM-1CGE** (one copper Gigabit port) into the free slots, **from slot 0 upwards** (slot 0 is the one that becomes Gig0/0). How many each router needs is in the table below.
-4. Switch the power **on** again. In the **Config** tab change the display name to the city.
+## What came out
+Cisco's routers choose the same ways as PAKNET's. We compared every OSPF route: the network, the next router and the cost.
 
-| Router | Modules |
+| Router | All cables work | Multan to Lahore is cut |
+|---|---|---|
+| Karachi | 18 of 18 the same | 17 of 17 the same |
+| Hyderabad | 18 of 18 the same | 17 of 17 the same |
+| Sukkur | 17 of 17 the same | 16 of 16 the same |
+| Multan | 17 of 17 the same | 17 of 17 the same |
+| Faisalabad | 17 of 17 the same | 16 of 16 the same |
+| Lahore | 17 of 17 the same | 17 of 17 the same |
+| Islamabad | 17 of 17 the same | 16 of 16 the same |
+| Peshawar | 18 of 18 the same | 17 of 17 the same |
+| Quetta | 17 of 17 the same | 16 of 16 the same |
+| **Together** | **156 of 156** | **149 of 149** |
+
+4 of 4 `tracert` runs also show the same routers. What the routers answered is in `cisco-output/`, what PAKNET predicts is in `expected.md`, the pictures are in `pictures/`. `npm run packet-tracer` compares them again, and so does `npm test`.
+
+## Show it (3 minutes)
+1. Open `PAKNET.pkt` and wait one minute, until all lights are green. (For a tidier picture: Cisco Packet Tracer → Preferences → switch off **Show Device Model Labels**.)
+2. Click the router **Karachi** → **CLI** → Return. Type `enable`, then `show ip ospf neighbor` and `show ip route ospf`. Open `expected.md` next to it.
+3. Click **PC Karachi** → **Desktop** → **Command Prompt**. Type `ping 198.18.2.10` (this is PC Lahore) and `tracert 198.18.2.10`. The way is Karachi, Hyderabad, Sukkur, Multan, Lahore.
+4. Cut the cable: router **Multan** → **CLI** → `enable`, `configure terminal`, `interface gigabitEthernet 2/0`, `shutdown`, `end`. Two lights turn red.
+5. Wait 10 seconds and do the `tracert` again. Now it goes through Faisalabad, like in the scenario "A cable breaks in Punjab".
+6. Repair it: the same commands with `no shutdown`. If Packet Tracer asks whether to save, say No.
+
+## Questions you may get
+- **What is `[110/166]`?** 110 is how much the router trusts OSPF (a smaller number is trusted more). 166 is the cost: 22 + 39 + 57 + 47 for the four cables, and 1 for the network in Lahore.
+- **Why is the first ping lost?** The routers and PCs on the way do not know the MAC addresses yet. They ask with ARP, and the first packet is dropped meanwhile.
+- **Why does it say 0 ms?** Packet Tracer does not know how long the cables are. PAKNET does, so there the same ping takes 17.2 ms.
+- **Why TTL=123?** The answer starts with 128 and every router takes 1 away. There are 5 routers. After the cut there are 6, so it is 122.
+- **What is `FULL/DR`?** FULL: both routers know the same map. DR: on Ethernet, Cisco's routers choose one "designated router". Our cables have only two ends, so PAKNET leaves this out.
+- **Why does Quetta have two lines for 10.0.1.0?** Both ways cost 111. Cisco uses both of them, PAKNET keeps one.
+
+## Build it again by hand
+You do not need this. It is here in case you are asked how it was made, or want to practise (about 1½ hours).
+
+**1. One city first.** Network Devices → Routers → **PT-Empty**. In the **Physical** tab switch the power off, put the module **PT-ROUTER-NM-1CGE** (one Gigabit port) into slots 0, 1, 2 and 3, and switch the power on. The ports are then called GigabitEthernet0/0, 1/0, 2/0 and 3/0. Add a **2960** switch and a **PC**. Connect them with **Copper Straight-Through**: router to the switch's GigabitEthernet0/1, and the switch's FastEthernet0/1 to the PC. The router's port for the switch is in the table; it is always the one after its last cable to a city.
+
+| Router | Port to the switch |
 |---|---|
-| Karachi | 3 |
-| Hyderabad | 3 |
-| Sukkur | 4 |
-| Multan | 4 |
-| Faisalabad | 4 |
-| Lahore | 4 |
-| Islamabad | 4 |
-| Peshawar | 3 |
-| Quetta | 4 |
+| Karachi | Gig2/0 |
+| Hyderabad | Gig2/0 |
+| Sukkur | Gig3/0 |
+| Multan | Gig3/0 |
+| Faisalabad | Gig3/0 |
+| Lahore | Gig3/0 |
+| Islamabad | Gig3/0 |
+| Peshawar | Gig2/0 |
+| Quetta | Gig3/0 |
 
-Check one router first: in the Config tab the ports must be called GigabitEthernet0/0, GigabitEthernet1/0, and so on. If yours are called something else, tell me and I will change the commands.
+**2. Copy it.** Select the router, the switch and the PC, then Cmd+C and Cmd+V. The modules and the two cables are copied too.
 
-## 2. Cables between the cities (15 min)
-Use **Connections → Copper Cross-Over**. The lights stay red until step 4.
+**3. Cables between the cities.** **Copper Cross-Over**, in this order. Then the next port is always the first free one.
 
 | # | From | Port | To | Port | Cost |
 |---|---|---|---|---|---|
@@ -42,11 +74,7 @@ Use **Connections → Copper Cross-Over**. The lights stay red until step 4.
 | 11 | Sukkur | Gig2/0 | Quetta | Gig1/0 | 50 |
 | 12 | Quetta | Gig2/0 | Peshawar | Gig1/0 | 91 |
 
-## 3. A switch and a PC in every city (20 min)
-1. **Switches → 2960**, 9 times. **End Devices → PC**, 9 times.
-2. Router to switch: **Copper Straight-Through**, from the router's **last** Gig port to the switch's **GigabitEthernet0/1**.
-3. Switch to PC: straight-through, **FastEthernet0/1** to **FastEthernet0**.
-4. PC → **Desktop → IP Configuration**:
+**4. Addresses of the PCs.** PC → Desktop → **IP Configuration**. Use this form and not the command `ipconfig`: a gateway typed with `ipconfig` was lost when the window was closed, and then pings arrive but the answers cannot leave.
 
 | PC | IP address | Mask | Default gateway |
 |---|---|---|---|
@@ -60,22 +88,4 @@ Use **Connections → Copper Cross-Over**. The lights stay red until step 4.
 | Peshawar | 198.18.4.10 | 255.255.255.0 | 198.18.4.1 |
 | Quetta | 198.18.5.10 | 255.255.255.0 | 198.18.5.1 |
 
-## 4. The commands (15 min)
-For each router: click it → **CLI** tab. When it asks *"Would you like to enter the initial configuration dialog?"* type `no` and press Return twice. Then open `commands/<City>.txt`, copy everything, and paste it (right-click → Paste). The green lights come on when both ends are done.
-
-## 5. Check (15 min)
-Wait one minute. Then:
-1. Karachi → CLI: `enable`, then `show ip ospf neighbor`. You should see its neighbours with the state FULL.
-2. `show ip route ospf`. Compare every line with `expected.md`: network, next router, and the second number in the brackets, `[110/…]`.
-3. PC Karachi → Desktop → Command Prompt: `ping 198.18.2.10` and `tracert 198.18.2.10`. Compare the routers. The first ping may fail once (that is ARP).
-4. Take a screenshot of each for the report.
-
-## 6. Cut a cable (10 min)
-1. Multan → CLI: `enable`, `configure terminal`, then the port to Lahore (see the table in step 2): `interface gigabitEthernet …`, `shutdown`, `end`.
-2. Wait about 10 seconds. `tracert` again from PC Karachi. It must go through Faisalabad now, as in `expected.md` and as in the scenario "A cable breaks in Punjab".
-3. Screenshot. Then `no shutdown` on the same port.
-
-## If something does not work
-- **A light stays red:** one end has no commands yet, or the cable is in the wrong port. Hover over the cable to see the ports.
-- **No neighbours:** `show ip interface brief`. Both ends of the cable must have addresses that begin with the same three numbers.
-- **`% Invalid input`** while pasting: you were not at the prompt `Router>`. Type `end` and paste again.
+**5. The commands.** Router → **CLI**. Answer `no` to the first question and press Return. Copy everything from `commands/<City>.txt` and press **Paste** at the bottom right. The lights turn green when both ends are done. If you were in the **Config** tab before, type `end` first, because that tab leaves the CLI in configuration mode.

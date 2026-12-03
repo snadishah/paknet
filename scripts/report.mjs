@@ -2,6 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { P, H1, H2, L, N, T, Pic, save } from './doc.mjs';
 import { LABS, CHAPTERS } from '../src/labs/index.js'; import { LINKS, CITIES } from '../src/net/pakistan.js';
+import { USE, build, compare, ciscoTraces, trace } from './pt-network.mjs';
+const pt = n => `docs/packet-tracer/pictures/${n}.jpg`, TT = build(), traces = ciscoTraces(), ours = when => traces.filter(c => c.when === when).map(c => ({ ...c, mine: trace(TT, c.from, c.to) })), cisco1 = compare(TT), way1 = ours('before'); TT.cut('mul-lhe'); TT.sim.runFor(60000);
+const cisco2 = compare(TT, 'docs/packet-tracer/cisco-output/after-the-cut'), way2 = ours('after'), sum = (l, k) => l.reduce((n, r) => n + r[k], 0); if ([...way1, ...way2].some(w => w.mine !== w.way)) throw Error('PAKNET and Packet Tracer do not show the same ways any more');
 const R = JSON.parse(readFileSync('docs/results/results.json')), pic = n => `docs/pictures/${n}.jpg`, chart = n => `docs/results/fig-${n}.png`, f1 = v => v.toFixed(1), f2 = v => v.toFixed(2), say = s => (typeof s === 'function' ? '' : s); void say;
 
 const body = [
@@ -12,7 +15,7 @@ const body = [
   P('PAKNET is a computer network that you can watch. It covers 11 cities and one village in Pakistan, the sea cables that connect the country to the world, and a satellite. You choose what to send, from where and to where, and follow the packet on a map. You can stop it, open it, and read every byte.'),
   P('The important point is that nothing in it is a recorded animation. We wrote the protocols ourselves, and the map only shows what they do. If you cut a cable, the routers really notice it, really send each other messages, and really run Dijkstra’s algorithm again. If you save the packets to a file, the real Wireshark opens it.'),
   ...Pic(pic('pakistan'), 'A ping on its way from Karachi to Lahore'),
-  P('We had three aims:'), ...L(['Show the ideas of the course on something we know: our own country.', 'Be correct. Every claim on the screen comes from the running network, and we checked the network against formulas, Wireshark and Cisco’s commands.', 'Be easy. A scenario is a few short sentences and a Next button.']),
+  P('We had three aims:'), ...L(['Show the ideas of the course on something we know: our own country.', 'Be correct. Every claim on the screen comes from the running network, and we checked the network against formulas, Wireshark and Cisco’s Packet Tracer.', 'Be easy. A scenario is a few short sentences and a Next button.']),
   H2('1.1 What you can do with it'),
   ...L(['**Send** a ping, a traceroute, a web page, a big download, an email or a phone call between any two computers.', '**Open a packet** and see its layers inside each other, with one sentence of explanation for every field.', '**List the packets** that one computer sees, in Wireshark’s colours, and save them as a `.pcap` file.', '**Type commands:** Cisco’s on the routers and switches, and `ping`, `tracert`, `ipconfig` and `nslookup` on the computers.', '**Cut cables** and watch the network find another way.', `**Play ${LABS.length} scenarios**, in the order of chapters 1 to 6 of the course book [1].`]),
 
@@ -59,8 +62,15 @@ const body = [
   ...T(['To', 'Server', 'Real ping'], R.real.map(r => [r.to, '`' + r.host + '`', Math.round(r.ms) + ' ms']), [2, 4, 2], 'Real pings from a laptop in Pakistan'),
 
   H1('6. The same network in Packet Tracer'),
-  P('PAKNET writes the Cisco configuration of its routers. [Keep this only after you have done it:] We built nine of its cities in Cisco Packet Tracer with these commands and compared the routing tables.'),
-  P('[Put your screenshots here: `show ip route ospf` in Karachi next to PAKNET’s table, and `tracert` before and after the cut between Multan and Lahore. The expected values are in `docs/packet-tracer/expected.md`.]', { color: 'B92A19' }),
+  P(`PAKNET can write the Cisco commands for its own routers. We used them to build nine of the cities a second time, in Cisco Packet Tracer 9: ${USE.length} routers, ${USE.length} switches, ${USE.length} PCs and 12 cables between the cities, with the same addresses and the same OSPF costs. The routers took the commands without one error. The question was: do Cisco’s routers choose the same ways as ours?`),
+  ...Pic(pt('network'), 'Nine cities of PAKNET in Cisco Packet Tracer. Dashed lines are the cables between the cities'),
+  P('We typed `show ip route ospf` on every router and compared the answers with PAKNET’s tables line by line: the network, the next router and the cost. Then we cut the cable from Multan to Lahore (`shutdown` on Multan’s port) and did it again.'),
+  ...T(['Router', 'Routes the same', 'After the cut'], [...cisco1.map((r, i) => [r.name, `${r.same} of ${r.routes}`, `${cisco2[i].same} of ${cisco2[i].routes}`]), ['**All nine**', `**${sum(cisco1, 'same')} of ${sum(cisco1, 'routes')}**`, `**${sum(cisco2, 'same')} of ${sum(cisco2, 'routes')}**`]], [3, 3, 3], 'OSPF routes of Cisco’s routers that are the same as PAKNET’s'),
+  P(`The packets agree too. From Karachi to Lahore \`tracert\` shows Hyderabad, Sukkur, Multan and Lahore. After the cut it goes round through Faisalabad. All ${way1.length + way2.length} ways that we tried are the same in both programs. The TTL of the answer shows it as well: it falls from 123 to 122, because there is one more router on the way.`),
+  ...Pic(pt('network-cut-close'), 'The cable from Multan to Lahore is off: two red lights', 430),
+  ...Pic(pt('ping-before-after'), 'From Karachi to Lahore in Packet Tracer, before the cut (left) and after it (right). 10.0.4.2 is Faisalabad'),
+  P('**What is different.** Packet Tracer says 0 ms everywhere, because it does not know how long the cables are. Quetta has two ways to one network that cost exactly the same; Cisco uses both and PAKNET keeps one. And Cisco’s routers elect a designated router on every cable, which PAKNET leaves out because our cables have only two ends.'),
+  P('**A mistake on the way.** At first the PC in Lahore did not answer, although `tracert` showed the right routers. It had lost its default gateway. So the pings arrived, but the answers could not leave Lahore. With the gateway back, everything worked.'),
 
   H1('7. What we learned'),
   ...L(['**Checksums do not forgive.** Our first TCP packets looked perfect to us, and Wireshark refused them, because the checksum also covers a few fields of the IP header.', '**Small rules have large effects.** The longest match rule is one line of code, and it was enough to take YouTube off the internet.', '**Slow start is not slow.** On the graph it goes from 1 to 77 packets in a quarter of a second.', '**A cost has a direction.** When we made a cable expensive on one router only, the answers still came back over it.', '**Distance is the limit.** No software can make a packet travel faster than light in glass.']),

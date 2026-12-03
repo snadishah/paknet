@@ -1,77 +1,76 @@
 // Makes everything needed to build the same network in Cisco Packet Tracer: the commands for each router,
-// the steps, and what PAKNET says the routing tables must be. Then you compare them.      node scripts/packet-tracer.mjs
+// the steps, and what PAKNET says the routing tables must be. Then it compares them with what the routers
+// in Packet Tracer really said (docs/packet-tracer/cisco-output).      node scripts/packet-tracer.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { Sim } from '../src/net/sim.js'; import { Link } from '../src/net/link.js'; import { Router } from '../src/net/router.js'; import { Host } from '../src/net/host.js'; import { Switch } from '../src/net/device.js';
-import { CITIES, LINKS, distance, MS_PER_KM, ROAD_FACTOR } from '../src/net/pakistan.js'; import { runningConfig } from '../src/net/config.js'; import { consoleFor } from '../src/net/cli.js'; import { ip, ipStr, prefixStr } from '../src/net/addr.js';
+import { CITIES } from '../src/net/pakistan.js'; import { runningConfig } from '../src/net/config.js'; import { consoleFor } from '../src/net/cli.js'; import { ipStr, prefixStr } from '../src/net/addr.js';
+import { USE, build, compare, ciscoTraces } from './pt-network.mjs';
 
-const USE = ['khi', 'hyd', 'suk', 'mul', 'fsd', 'lhe', 'isb', 'pew', 'uet'], out = 'docs/packet-tracer'; mkdirSync(out + '/commands', { recursive: true });
-export function build() {
-  const sim = new Sim(7), dev = {}, links = []; for (const id of USE) dev[id] = new Router(sim, id, CITIES[id].name);
-  LINKS.filter(([a, b, name]) => USE.includes(a) && USE.includes(b) && !name).forEach(([a, b], i) => { const A = dev[a], B = dev[b], km = Math.round(distance(CITIES[a], CITIES[b]) * ROAD_FACTOR), cost = Math.max(1, Math.round(km / 10)), n = i + 1; const pa = A.addPort(`GigabitEthernet${A.ports.length}/0`, { addr: `10.0.${n}.1`, len: 30, cost }), pb = B.addPort(`GigabitEthernet${B.ports.length}/0`, { addr: `10.0.${n}.2`, len: 30, cost }); const l = new Link(sim, pa, pb, { name: `${CITIES[a].name} to ${CITIES[b].name}`, mbps: 1000, ms: km * MS_PER_KM, km, kind: 'fibre' }); l.key = `${a}-${b}`; links.push(l); });
-  for (const id of USE) { const r = dev[id], n = CITIES[id].net, p = r.addPort(`GigabitEthernet${r.ports.length}/0`, { addr: `198.18.${n}.1`, len: 24, cost: 1 }), sw = new Switch(sim, id + '-sw', CITIES[id].name + ' switch'); links.push(new Link(sim, p, sw.addPort('Gig0/1'), { mbps: 1000, kind: 'lan' })); const h = dev[id + '-pc'] = new Host(sim, id + '-pc', `PC ${CITIES[id].name}`, { addr: `198.18.${n}.10`, gw: `198.18.${n}.1` }); links.push(new Link(sim, h.card, sw.addPort('Fa0/1'), { mbps: 100, kind: 'lan' })); p.lan = true; }
-  USE.forEach((id, i) => dev[id].startOspf({ id: ip(`1.1.1.${i + 1}`) })); sim.runFor(40000); return { sim, dev, links, net: { sim, dev, links }, cut: k => links.find(l => l.key === k).set(false) };
-}
+const out = 'docs/packet-tracer'; mkdirSync(out + '/commands', { recursive: true });
 const T = build(), say = (dev, line) => { let s = ''; consoleFor(T.net, dev).run(line, t => { s += t + '\n'; }); return s.trim(); };
 const ping = (a, b) => { let r; T.dev[a].ping(T.dev[b].address, { count: 2, every: 200, onDone: x => { r = x; } }); T.sim.runFor(5000); return r.got ? `${r.times[1].toFixed(1)} ms` : 'no answer'; }, trace = (a, b) => { let r; T.dev[a].traceroute(T.dev[b].address, { onDone: x => { r = x; } }); T.sim.runFor(20000); return r.map(h => ipStr(h.from)).join(' → '); };
 for (const id of USE) writeFileSync(`${out}/commands/${CITIES[id].name}.txt`, runningConfig(T.dev[id], { forPacketTracer: true }).split('\n').filter(l => !/ip ospf network/.test(l)).join('\n') + '\ncopy running-config startup-config\n\n');
 const table = id => ['| Network | Next router | Cost |', '|---|---|---|', ...T.dev[id].table.filter(r => r.from === 'O').sort((a, b) => a.net - b.net).map(r => `| ${prefixStr(r.net, r.len)} | ${ipStr(r.via)} | ${r.metric} |`)].join('\n');
 const cables = T.links.filter(l => l.kind === 'fibre').map((l, i) => `| ${i + 1} | ${l.a.device.name} | ${l.a.name.replace('GigabitEthernet', 'Gig')} | ${l.b.device.name} | ${l.b.name.replace('GigabitEthernet', 'Gig')} | ${l.a.cost} |`).join('\n');
-const before = [['khi-pc', 'lhe-pc'], ['khi-pc', 'isb-pc'], ['uet-pc', 'lhe-pc']].map(([a, b]) => [a, b, trace(a, b), ping(a, b)]), khi = table('khi'), mulR = say(T.dev.mul, 'show ip route'); T.cut('mul-lhe'); T.sim.runFor(60000); const after = before.map(([a, b]) => [a, b, trace(a, b), ping(a, b)]), khi2 = table('khi');
+const before = [['khi-pc', 'lhe-pc'], ['khi-pc', 'isb-pc'], ['uet-pc', 'lhe-pc']].map(([a, b]) => [a, b, trace(a, b), ping(a, b)]), khi = table('khi'), same1 = compare(T), mulR = say(T.dev.mul, 'show ip route'); T.cut('mul-lhe'); T.sim.runFor(60000); const after = before.map(([a, b]) => [a, b, trace(a, b), ping(a, b)]), khi2 = table('khi'), same2 = compare(T, `${out}/cisco-output/after-the-cut`), sum = (l, k) => l.reduce((n, r) => n + r[k], 0);
 const rows = l => l.map(([a, b, t, p]) => `| ${T.dev[a].name} to ${T.dev[b].name} | ${t} | ${p} |`).join('\n');
 writeFileSync(`${out}/expected.md`, `# What PAKNET predicts\n\nMade by \`node scripts/packet-tracer.mjs\` with the same routers, cables, addresses and costs. In Packet Tracer the network, the next router and the cost must be the same. The times are not: Packet Tracer does not know how long the cables are. If Cisco shows two lines for one network, both ways cost the same; PAKNET keeps one of them.\n\n## Routes of Karachi (\`show ip route ospf\`)\n\n${khi}\n\n## Multan, as PAKNET's own console prints it\n\n\`\`\`\n${mulR}\n\`\`\`\n\n## Ways and times\n\n| From, to | Routers on the way (\`tracert\`) | PAKNET's ping |\n|---|---|---|\n${rows(before)}\n\n## After the cable Multan to Lahore is cut\n\n| From, to | Routers on the way | PAKNET's ping |\n|---|---|---|\n${rows(after)}\n\nRoutes of Karachi now:\n\n${khi2}\n`);
-writeFileSync(`${out}/README.md`, `# Build it in Packet Tracer
+const ways = ciscoTraces().map(c => { const mine = (c.when === 'before' ? before : after).find(([a, b]) => T.dev[a].name === c.from && T.dev[b].name === c.to); return { ...c, same: mine[2] === c.way }; });
+writeFileSync(`${out}/README.md`, `# PAKNET in Cisco Packet Tracer
 
-You build the same nine cities in Cisco Packet Tracer and check that Cisco's routers choose **the same ways** as PAKNET's. About 1½ to 2 hours. For the viva this is the strongest proof you can have.
+Nine cities of PAKNET are built in Cisco Packet Tracer 9 with the commands that PAKNET writes: **open \`PAKNET.pkt\`**. It has 9 routers, 9 switches, 9 PCs and 12 cables between the cities, with the same addresses and the same costs.
 
-You need: 9 routers, 9 switches, 9 PCs. Save often (Cmd+S).
+![The network in Packet Tracer](pictures/network.jpg)
 
-## 1. Put the routers (25 min)
-1. Bottom left: **Network Devices → Routers → PT-Empty** (the generic empty router). Drag 9 of them onto the screen, roughly where the cities are.
-2. Click a router → **Physical** tab. Switch the **power off** (the switch on the picture).
-3. Drag the module **PT-ROUTER-NM-1CGE** (one copper Gigabit port) into the free slots, **from slot 0 upwards** (slot 0 is the one that becomes Gig0/0). How many each router needs is in the table below.
-4. Switch the power **on** again. In the **Config** tab change the display name to the city.
+## What came out
+Cisco's routers choose the same ways as PAKNET's. We compared every OSPF route: the network, the next router and the cost.
 
-| Router | Modules |
+| Router | All cables work | Multan to Lahore is cut |
+|---|---|---|
+${same1.map((r, i) => `| ${r.name} | ${r.same} of ${r.routes} the same | ${same2[i].same} of ${same2[i].routes} the same |`).join('\n')}
+| **Together** | **${sum(same1, 'same')} of ${sum(same1, 'routes')}** | **${sum(same2, 'same')} of ${sum(same2, 'routes')}** |
+
+${ways.filter(w => w.same).length} of ${ways.length} \`tracert\` runs also show the same routers. What the routers answered is in \`cisco-output/\`, what PAKNET predicts is in \`expected.md\`, the pictures are in \`pictures/\`. \`npm run packet-tracer\` compares them again, and so does \`npm test\`.
+
+## Show it (3 minutes)
+1. Open \`PAKNET.pkt\` and wait one minute, until all lights are green. (For a tidier picture: Cisco Packet Tracer → Preferences → switch off **Show Device Model Labels**.)
+2. Click the router **Karachi** → **CLI** → Return. Type \`enable\`, then \`show ip ospf neighbor\` and \`show ip route ospf\`. Open \`expected.md\` next to it.
+3. Click **PC Karachi** → **Desktop** → **Command Prompt**. Type \`ping 198.18.2.10\` (this is PC Lahore) and \`tracert 198.18.2.10\`. The way is Karachi, Hyderabad, Sukkur, Multan, Lahore.
+4. Cut the cable: router **Multan** → **CLI** → \`enable\`, \`configure terminal\`, \`interface gigabitEthernet 2/0\`, \`shutdown\`, \`end\`. Two lights turn red.
+5. Wait 10 seconds and do the \`tracert\` again. Now it goes through Faisalabad, like in the scenario "A cable breaks in Punjab".
+6. Repair it: the same commands with \`no shutdown\`. If Packet Tracer asks whether to save, say No.
+
+## Questions you may get
+- **What is \`[110/166]\`?** 110 is how much the router trusts OSPF (a smaller number is trusted more). 166 is the cost: 22 + 39 + 57 + 47 for the four cables, and 1 for the network in Lahore.
+- **Why is the first ping lost?** The routers and PCs on the way do not know the MAC addresses yet. They ask with ARP, and the first packet is dropped meanwhile.
+- **Why does it say 0 ms?** Packet Tracer does not know how long the cables are. PAKNET does, so there the same ping takes ${before[0][3]}.
+- **Why TTL=123?** The answer starts with 128 and every router takes 1 away. There are 5 routers. After the cut there are 6, so it is 122.
+- **What is \`FULL/DR\`?** FULL: both routers know the same map. DR: on Ethernet, Cisco's routers choose one "designated router". Our cables have only two ends, so PAKNET leaves this out.
+- **Why does Quetta have two lines for 10.0.1.0?** Both ways cost 111. Cisco uses both of them, PAKNET keeps one.
+
+## Build it again by hand
+You do not need this. It is here in case you are asked how it was made, or want to practise (about 1½ hours).
+
+**1. One city first.** Network Devices → Routers → **PT-Empty**. In the **Physical** tab switch the power off, put the module **PT-ROUTER-NM-1CGE** (one Gigabit port) into slots 0, 1, 2 and 3, and switch the power on. The ports are then called GigabitEthernet0/0, 1/0, 2/0 and 3/0. Add a **2960** switch and a **PC**. Connect them with **Copper Straight-Through**: router to the switch's GigabitEthernet0/1, and the switch's FastEthernet0/1 to the PC. The router's port for the switch is in the table; it is always the one after its last cable to a city.
+
+| Router | Port to the switch |
 |---|---|
-${USE.map(id => `| ${CITIES[id].name} | ${T.dev[id].ports.length} |`).join('\n')}
+${USE.map(id => `| ${CITIES[id].name} | Gig${T.dev[id].ports.length - 1}/0 |`).join('\n')}
 
-Check one router first: in the Config tab the ports must be called GigabitEthernet0/0, GigabitEthernet1/0, and so on. If yours are called something else, tell me and I will change the commands.
+**2. Copy it.** Select the router, the switch and the PC, then Cmd+C and Cmd+V. The modules and the two cables are copied too.
 
-## 2. Cables between the cities (15 min)
-Use **Connections → Copper Cross-Over**. The lights stay red until step 4.
+**3. Cables between the cities.** **Copper Cross-Over**, in this order. Then the next port is always the first free one.
 
 | # | From | Port | To | Port | Cost |
 |---|---|---|---|---|---|
 ${cables}
 
-## 3. A switch and a PC in every city (20 min)
-1. **Switches → 2960**, 9 times. **End Devices → PC**, 9 times.
-2. Router to switch: **Copper Straight-Through**, from the router's **last** Gig port to the switch's **GigabitEthernet0/1**.
-3. Switch to PC: straight-through, **FastEthernet0/1** to **FastEthernet0**.
-4. PC → **Desktop → IP Configuration**:
+**4. Addresses of the PCs.** PC → Desktop → **IP Configuration**. Use this form and not the command \`ipconfig\`: a gateway typed with \`ipconfig\` was lost when the window was closed, and then pings arrive but the answers cannot leave.
 
 | PC | IP address | Mask | Default gateway |
 |---|---|---|---|
 ${USE.map(id => `| ${CITIES[id].name} | 198.18.${CITIES[id].net}.10 | 255.255.255.0 | 198.18.${CITIES[id].net}.1 |`).join('\n')}
 
-## 4. The commands (15 min)
-For each router: click it → **CLI** tab. When it asks *"Would you like to enter the initial configuration dialog?"* type \`no\` and press Return twice. Then open \`commands/<City>.txt\`, copy everything, and paste it (right-click → Paste). The green lights come on when both ends are done.
-
-## 5. Check (15 min)
-Wait one minute. Then:
-1. Karachi → CLI: \`enable\`, then \`show ip ospf neighbor\`. You should see its neighbours with the state FULL.
-2. \`show ip route ospf\`. Compare every line with \`expected.md\`: network, next router, and the second number in the brackets, \`[110/…]\`.
-3. PC Karachi → Desktop → Command Prompt: \`ping 198.18.2.10\` and \`tracert 198.18.2.10\`. Compare the routers. The first ping may fail once (that is ARP).
-4. Take a screenshot of each for the report.
-
-## 6. Cut a cable (10 min)
-1. Multan → CLI: \`enable\`, \`configure terminal\`, then the port to Lahore (see the table in step 2): \`interface gigabitEthernet …\`, \`shutdown\`, \`end\`.
-2. Wait about 10 seconds. \`tracert\` again from PC Karachi. It must go through Faisalabad now, as in \`expected.md\` and as in the scenario "A cable breaks in Punjab".
-3. Screenshot. Then \`no shutdown\` on the same port.
-
-## If something does not work
-- **A light stays red:** one end has no commands yet, or the cable is in the wrong port. Hover over the cable to see the ports.
-- **No neighbours:** \`show ip interface brief\`. Both ends of the cable must have addresses that begin with the same three numbers.
-- **\`% Invalid input\`** while pasting: you were not at the prompt \`Router>\`. Type \`end\` and paste again.
+**5. The commands.** Router → **CLI**. Answer \`no\` to the first question and press Return. Copy everything from \`commands/<City>.txt\` and press **Paste** at the bottom right. The lights turn green when both ends are done. If you were in the **Config** tab before, type \`end\` first, because that tab leaves the CLI in configuration mode.
 `);
-console.log(`wrote ${out}/ (README.md, expected.md and ${USE.length} command files)`);
+for (const r of [...same1, ...same2]) if (r.wrong.length) { console.log(`DIFFERENT in ${r.name}: ${r.wrong.join(', ')}`); process.exitCode = 1; }
+console.log(`wrote ${out}/ (README.md, expected.md and ${USE.length} command files). The same as Cisco: ${sum(same1, 'same')} of ${sum(same1, 'routes')} routes, after the cut ${sum(same2, 'same')} of ${sum(same2, 'routes')}, ${ways.filter(w => w.same).length} of ${ways.length} ways.`);

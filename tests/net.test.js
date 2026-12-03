@@ -10,6 +10,7 @@ import { encodeFrame, checksum, frameLength } from '../src/net/encode.js';
 import { Capture, writePcap } from '../src/net/pcap.js';
 import { ip, ipStr, prefix, inNet } from '../src/net/addr.js';
 import * as apps from '../src/net/apps.js';
+import { build, compare, ciscoTraces, trace } from '../scripts/pt-network.mjs';
 
 const wait = (n, start, limit = 60000) => { let out; start(x => { out = x ?? true; }); n.sim.runTill(() => out !== undefined, limit); return out; };
 // two computers and one long link between two routers, for clean measurements
@@ -129,4 +130,10 @@ describe('names (chapter 2)', () => {
   });
   it('an email arrives in the mailbox', () => { const n = buildPakistan(); wait(n, d => apps.sendMail(n.dev['lhe-pc'], '198.18.3.25', { helo: 'a', from: 'ali@lahore.example', to: 'sana@uni.example', subject: 'Salam', text: 'Hello', onDone: d })); expect(n.dev.mail.inbox[0]).toContain('Subject: Salam'); });
   it('the satellite village is reachable, with more than half a second of delay', () => { const n = buildPakistan(); let r; n.dev['khr-pc'].ping('198.18.2.80', { count: 1, onReply: x => { r = x; } }); n.sim.runFor(3000); expect(r.ok).toBe(true); expect(r.ms).toBeGreaterThan(500); expect(inNet(r.from, ip('198.18.2.0'), 24)).toBe(true); });
+});
+
+describe('the same nine cities in Cisco Packet Tracer', () => {
+  const T = build(), traces = ciscoTraces(), ways = when => { for (const c of traces.filter(c => c.when === when)) expect(trace(T, c.from, c.to), `${c.from} to ${c.to}`).toBe(c.way); };
+  it('Cisco has the same network, next router and cost for every OSPF route', () => { const r = compare(T); expect(r.flatMap(x => x.wrong)).toEqual([]); expect(r.reduce((n, x) => n + x.same, 0)).toBe(156); ways('before'); });
+  it('and again after the cable from Multan to Lahore is cut', () => { T.cut('mul-lhe'); T.sim.runFor(60000); const r = compare(T, 'docs/packet-tracer/cisco-output/after-the-cut'); expect(r.flatMap(x => x.wrong)).toEqual([]); expect(r.reduce((n, x) => n + x.same, 0)).toBe(149); ways('after'); });
 });

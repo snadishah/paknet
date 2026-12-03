@@ -1,0 +1,6 @@
+Read from the Command Prompt of the PCs in Packet Tracer (pictures/ping-before.jpg and ping-after.jpg show two of them).
+
+before, PC Karachi to PC Lahore: 198.18.1.1 → 10.0.1.2 → 10.0.2.2 → 10.0.3.2 → 10.0.5.2 → 198.18.2.10
+before, PC Karachi to PC Islamabad: 198.18.1.1 → 10.0.1.2 → 10.0.2.2 → 10.0.3.2 → 10.0.4.2 → 10.0.7.2 → 198.18.3.10
+before, PC Quetta to PC Lahore: 198.18.5.1 → 10.0.12.2 → 10.0.9.1 → 10.0.8.1 → 198.18.2.10
+after, PC Karachi to PC Lahore: 198.18.1.1 → 10.0.1.2 → 10.0.2.2 → 10.0.3.2 → 10.0.4.2 → 10.0.6.2 → 198.18.2.10

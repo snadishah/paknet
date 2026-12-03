@@ -1,0 +1,18 @@
+Islamabad#show ip route ospf
+     10.0.0.0/30 is subnetted, 11 subnets
+O       10.0.1.0 [110/187] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O       10.0.2.0 [110/165] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O       10.0.3.0 [110/126] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O       10.0.4.0 [110/69] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O       10.0.6.0 [110/56] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O       10.0.10.0 [110/201] via 10.0.9.2, 00:21:16, GigabitEthernet2/0
+O       10.0.11.0 [110/162] via 10.0.9.2, 00:21:16, GigabitEthernet2/0
+O       10.0.12.0 [110/112] via 10.0.9.2, 00:21:16, GigabitEthernet2/0
+O    198.18.1.0 [110/188] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O    198.18.2.0 [110/41] via 10.0.8.1, 00:21:55, GigabitEthernet1/0
+O    198.18.4.0 [110/22] via 10.0.9.2, 00:21:43, GigabitEthernet2/0
+O    198.18.5.0 [110/113] via 10.0.9.2, 00:21:16, GigabitEthernet2/0
+O    198.18.7.0 [110/70] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O    198.18.8.0 [110/39] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O    198.18.9.0 [110/127] via 10.0.7.1, 00:21:55, GigabitEthernet0/0
+O    198.18.10.0 [110/166] via 10.0.7.1, 00:21:55, GigabitEthernet0/0

@@ -1,0 +1,18 @@
+Sukkur#show ip route ospf
+     10.0.0.0/30 is subnetted, 11 subnets
+O       10.0.1.0 [110/61] via 10.0.2.1, 00:22:43, GigabitEthernet0/0
+O       10.0.4.0 [110/88] via 10.0.3.2, 00:21:48, GigabitEthernet1/0
+O       10.0.6.0 [110/106] via 10.0.3.2, 00:21:35, GigabitEthernet1/0
+O       10.0.7.0 [110/126] via 10.0.3.2, 00:20:46, GigabitEthernet1/0
+O       10.0.8.0 [110/146] via 10.0.3.2, 00:02:11, GigabitEthernet1/0
+O       10.0.9.0 [110/147] via 10.0.3.2, 00:20:46, GigabitEthernet1/0
+O       10.0.10.0 [110/139] via 10.0.11.2, 00:20:19, GigabitEthernet2/0
+O       10.0.12.0 [110/141] via 10.0.11.2, 00:20:29, GigabitEthernet2/0
+O    198.18.1.0 [110/62] via 10.0.2.1, 00:22:43, GigabitEthernet0/0
+O    198.18.2.0 [110/107] via 10.0.3.2, 00:02:11, GigabitEthernet1/0
+O    198.18.3.0 [110/127] via 10.0.3.2, 00:20:46, GigabitEthernet1/0
+O    198.18.4.0 [110/142] via 10.0.11.2, 00:20:29, GigabitEthernet2/0
+O    198.18.5.0 [110/51] via 10.0.11.2, 00:20:29, GigabitEthernet2/0
+O    198.18.7.0 [110/58] via 10.0.3.2, 00:22:20, GigabitEthernet1/0
+O    198.18.8.0 [110/89] via 10.0.3.2, 00:21:48, GigabitEthernet1/0
+O    198.18.10.0 [110/40] via 10.0.2.1, 00:22:43, GigabitEthernet0/0

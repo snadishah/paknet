@@ -1,0 +1,20 @@
+Karachi#show ip route ospf
+     10.0.0.0/30 is subnetted, 12 subnets
+O       10.0.2.0 [110/61] via 10.0.1.2, 00:06:36, GigabitEthernet0/0
+O       10.0.3.0 [110/118] via 10.0.1.2, 00:06:13, GigabitEthernet0/0
+O       10.0.4.0 [110/149] via 10.0.1.2, 00:05:46, GigabitEthernet0/0
+O       10.0.5.0 [110/165] via 10.0.1.2, 00:05:33, GigabitEthernet0/0
+O       10.0.6.0 [110/167] via 10.0.1.2, 00:05:33, GigabitEthernet0/0
+O       10.0.7.0 [110/187] via 10.0.1.2, 00:05:01, GigabitEthernet0/0
+O       10.0.8.0 [110/205] via 10.0.1.2, 00:05:01, GigabitEthernet0/0
+O       10.0.9.0 [110/201] via 10.0.10.2, 00:04:21, GigabitEthernet1/0
+O       10.0.11.0 [110/111] via 10.0.1.2, 00:04:31, GigabitEthernet0/0
+O       10.0.12.0 [110/180] via 10.0.10.2, 00:04:21, GigabitEthernet1/0
+O    198.18.2.0 [110/166] via 10.0.1.2, 00:05:33, GigabitEthernet0/0
+O    198.18.3.0 [110/188] via 10.0.1.2, 00:04:51, GigabitEthernet0/0
+O    198.18.4.0 [110/181] via 10.0.10.2, 00:04:21, GigabitEthernet1/0
+O    198.18.5.0 [110/90] via 10.0.10.2, 00:04:21, GigabitEthernet1/0
+O    198.18.7.0 [110/119] via 10.0.1.2, 00:06:13, GigabitEthernet0/0
+O    198.18.8.0 [110/150] via 10.0.1.2, 00:05:46, GigabitEthernet0/0
+O    198.18.9.0 [110/62] via 10.0.1.2, 00:06:36, GigabitEthernet0/0
+O    198.18.10.0 [110/23] via 10.0.1.2, 00:07:05, GigabitEthernet0/0

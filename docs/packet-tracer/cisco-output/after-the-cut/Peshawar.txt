@@ -1,0 +1,19 @@
+Peshawar#show ip route ospf
+     10.0.0.0/30 is subnetted, 11 subnets
+O       10.0.1.0 [110/202] via 10.0.12.1, 00:21:34, GigabitEthernet1/0
+O       10.0.2.0 [110/180] via 10.0.12.1, 00:21:34, GigabitEthernet1/0
+O       10.0.3.0 [110/147] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O       10.0.4.0 [110/90] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O       10.0.6.0 [110/77] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O       10.0.7.0 [110/59] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O       10.0.8.0 [110/61] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O       10.0.10.0 [110/180] via 10.0.12.1, 00:21:24, GigabitEthernet1/0
+O       10.0.11.0 [110/141] via 10.0.12.1, 00:21:34, GigabitEthernet1/0
+O    198.18.1.0 [110/181] via 10.0.12.1, 00:21:24, GigabitEthernet1/0
+O    198.18.2.0 [110/62] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O    198.18.3.0 [110/22] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O    198.18.5.0 [110/92] via 10.0.12.1, 00:21:34, GigabitEthernet1/0
+O    198.18.7.0 [110/91] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O    198.18.8.0 [110/60] via 10.0.9.1, 00:21:56, GigabitEthernet0/0
+O    198.18.9.0 [110/142] via 10.0.12.1, 00:21:34, GigabitEthernet1/0
+O    198.18.10.0 [110/181] via 10.0.12.1, 00:21:34, GigabitEthernet1/0

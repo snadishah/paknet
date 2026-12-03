@@ -1,0 +1,19 @@
+Quetta#show ip route ospf
+     10.0.0.0/30 is subnetted, 11 subnets
+O       10.0.1.0 [110/111] via 10.0.10.1, 00:21:47, GigabitEthernet0/0
+                 [110/111] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
+O       10.0.2.0 [110/89] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
+O       10.0.3.0 [110/107] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
+O       10.0.4.0 [110/138] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
+O       10.0.6.0 [110/156] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
+O       10.0.7.0 [110/150] via 10.0.12.2, 00:21:47, GigabitEthernet2/0
+O       10.0.8.0 [110/152] via 10.0.12.2, 00:21:47, GigabitEthernet2/0
+O       10.0.9.0 [110/112] via 10.0.12.2, 00:21:47, GigabitEthernet2/0
+O    198.18.1.0 [110/90] via 10.0.10.1, 00:21:47, GigabitEthernet0/0
+O    198.18.2.0 [110/153] via 10.0.12.2, 00:21:47, GigabitEthernet2/0
+O    198.18.3.0 [110/113] via 10.0.12.2, 00:21:47, GigabitEthernet2/0
+O    198.18.4.0 [110/92] via 10.0.12.2, 00:21:47, GigabitEthernet2/0
+O    198.18.7.0 [110/108] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
+O    198.18.8.0 [110/139] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
+O    198.18.9.0 [110/51] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
+O    198.18.10.0 [110/90] via 10.0.11.1, 00:21:47, GigabitEthernet1/0
