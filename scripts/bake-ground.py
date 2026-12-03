@@ -45,10 +45,12 @@ high = stitch('terr', 7, 2048)
 
 # Pakistan's shape, drawn big and shrunk so its edge is smooth
 rings = [p[0] for p in json.load(open(os.path.join(ROOT, 'src/data/borders.json')))['PAK']]
+kashmir = json.load(open(os.path.join(ROOT, 'src/data/kashmir.json'))); rings += kashmir['region']   # shown as disputed; src/world/country.js draws the Line of Control
 to = lambda lon, lat, w, h: ((lon - W) / (E - W) * w, (merc(N) - merc(lat)) / (merc(N) - merc(S)) * h)
 def mask(w, h, k=2):
     im = Image.new('L', (w * k, h * k), 0); d = ImageDraw.Draw(im)
     for r in rings: d.polygon([to(x, y, w * k, h * k) for x, y in r], fill=255)
+    d.line([to(x, y, w * k, h * k) for x, y in kashmir['line']], fill=255, width=round(w * k / 500))   # no gap between the two shapes
     return im.resize((w, h), Image.LANCZOS)
 inside = mask(SIZE, H); m = np.asarray(inside, float)[..., None] / 255
 

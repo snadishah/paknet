@@ -12,6 +12,7 @@ export const PLACES = {
   suk: [{ id: 'exchange', type: 'exchange', name: 'Internet exchange', machines: ['suk', 'suk-sw'] }, { id: 'barrage', type: 'barrage', name: 'Barrage office', machines: ['suk-pc'] }],
   hyd: [{ id: 'exchange', type: 'exchange', name: 'Internet exchange', machines: ['hyd', 'hyd-sw'] }, { id: 'school', type: 'school', name: 'A school', machines: ['hyd-pc'] }],
   gil: [{ id: 'exchange', type: 'exchange', name: 'Internet exchange', machines: ['gil', 'gil-sw'] }, { id: 'hotel', type: 'hotel', name: 'A hotel', machines: ['gil-pc'] }],
+  muz: [{ id: 'exchange', type: 'exchange', name: 'Internet exchange', machines: ['muz', 'muz-sw'] }, { id: 'shawls', type: 'shawls', name: 'A shawl shop', machines: ['muz-pc'] }],
   khr: [{ id: 'clinic', type: 'clinic', name: 'Village clinic', machines: ['khr', 'khr-sw', 'khr-pc'] }],
   mrs: [{ id: 'hall', name: 'Server room in Marseille', machines: ['mrs', 'mrs-sw', 'video', 'dns-vid', 'tld'] }],
   sin: [{ id: 'hall', name: 'Server room in Singapore', machines: ['sin', 'sin-sw', 'root', 'sin-pc'] }],

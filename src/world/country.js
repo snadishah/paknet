@@ -6,6 +6,7 @@ import { landmark } from './landmarks.js';
 import { daylight } from './light.js';
 import { CITIES, LINKS } from '../net/pakistan.js';
 import picture from '../../assets/world/pakistan.jpg';
+import { line as CONTROL } from '../data/kashmir.json';
 import heights from '../../assets/world/pakistan-height.png';
 
 const W = 58, E = 80, S = 21.5, N = 40.6, LON0 = 69.2, LAT0 = 30.3, UP = 0.62; // the same box as scripts/bake-ground.py
@@ -14,7 +15,7 @@ const merc = lat => THREE.MathUtils.radToDeg(Math.log(Math.tan(Math.PI / 4 + THR
 // the fibre follows the roads: M-9, N-5, M-5, M-4, M-3, M-2, M-1, N-25, N-10, N-50, N-65, N-35
 const ROAD = {
   'khi-hyd': [[67.6, 25.1]], 'hyd-suk': [[68.25, 26.1], [68.1, 26.9], [68.5, 27.4]], 'suk-mul': [[69.6, 28.15], [70.4, 28.5], [71.2, 29.2], [71.65, 29.45]], 'mul-fsd': [[72.0, 30.55], [72.65, 31.1]], 'mul-lhe': [[72.15, 30.45], [73.0, 30.85], [73.75, 31.2]], 'fsd-lhe': [[73.7, 31.6]], 'fsd-isb': [[73.15, 31.95], [72.75, 32.55], [72.85, 33.2]], 'lhe-isb': [[74.2, 32.15], [73.75, 32.8], [73.35, 33.35]], 'isb-pew': [[72.4, 33.85]],
-  'khi-uet': [[66.6, 25.9], [66.5, 27.0], [66.6, 28.2], [66.6, 29.2]], 'suk-uet': [[68.45, 28.3], [67.95, 29.3], [67.4, 29.85]], 'uet-pew': [[68.0, 30.7], [69.4, 31.35], [70.6, 31.95], [71.0, 32.7], [71.4, 33.5]], 'khi-gwd': [[66.4, 25.35], [65.4, 25.5], [64.5, 25.35], [63.3, 25.3]], 'gwd-uet': [[63.0, 25.9], [64.1, 26.9], [65.2, 27.7], [66.2, 28.8]], 'isb-gil': [[73.2, 34.3], [72.95, 34.9], [73.3, 35.35], [74.1, 35.45]], 'pakchinafibre': [[74.65, 36.3], [75.2, 36.7], [75.4, 37.4], [75.4, 38.4]]
+  'khi-uet': [[66.6, 25.9], [66.5, 27.0], [66.6, 28.2], [66.6, 29.2]], 'suk-uet': [[68.45, 28.3], [67.95, 29.3], [67.4, 29.85]], 'uet-pew': [[68.0, 30.7], [69.4, 31.35], [70.6, 31.95], [71.0, 32.7], [71.4, 33.5]], 'khi-gwd': [[66.4, 25.35], [65.4, 25.5], [64.5, 25.35], [63.3, 25.3]], 'gwd-uet': [[63.0, 25.9], [64.1, 26.9], [65.2, 27.7], [66.2, 28.8]], 'isb-gil': [[72.9, 34.1], [72.8, 34.75], [73.15, 35.3], [74.1, 35.45]], 'isb-muz': [[73.5, 33.95]], 'pakchinafibre': [[74.65, 36.3], [75.2, 36.7], [75.4, 37.4], [75.4, 38.4]]
 };
 // where the long cables leave the picture
 const SEA = { aae1: [[66.5, 24.0], [64.2, 23.2], [61.4, 22.6]], imewe: [[66.65, 23.85], [64.5, 22.75], [61.9, 22.0]], seamewe4: [[66.8, 23.7], [65.0, 22.35], [62.8, 21.6]], seamewe5: [[67.0, 23.6], [67.3, 22.6], [68.2, 21.6]] };
@@ -42,11 +43,11 @@ export class Country extends View {
   build() {
     const s = this.scene, A = this.app;
     for (const [id, c] of Object.entries(CITIES)) {
-      if (c.abroad && id !== 'ksg') continue; const at = this.point(c.lon, c.lat, 0); this.anchors.set(id, at);
+      if (c.abroad && id !== 'ksg') continue; const at = this.point(c.lon, c.lat, 0); for (let i = 0; i < 12; i++) at.y = Math.max(at.y, this.low(at.x + Math.cos(i * Math.PI / 6) * 0.15, at.z + Math.sin(i * Math.PI / 6) * 0.15)); this.anchors.set(id, at);
       const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.03, 40), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, envMapIntensity: 0.6 })); plate.position.copy(at).y += 0.02; plate.receiveShadow = true; s.add(plate);
       const m = landmark(id), o = OFFSET[id] || [0, -0.42]; if (m) { m.scale.setScalar(SIZE[id] || 0.8); m.position.set(at.x + o[0], this.low(at.x + o[0], at.z + o[1]), at.z + o[1]); m.rotation.y = -0.4; s.add(m); this.pick(id, [0.95, 0.8, 0.95], [at.x + o[0], at.y + 0.35, at.z + o[1]], () => A.go('city', id), { city: id }); }
       this.pick(id, [0.5, 0.3, 0.5], [at.x, at.y + 0.1, at.z], () => A.go(c.abroad ? 'room' : 'city', id), { city: id });
-      this.label({ id, pos: at.clone().add(new THREE.Vector3(0, 0.06, 0)), text: c.name, cls: 'sign', side: SIDE[id] || 'right', gap: 14, onClick: () => A.go(c.abroad ? 'room' : 'city', id) });
+      this.label({ id, pos: at.clone().add(new THREE.Vector3(0, 0.06, id === 'isb' ? 0.2 : id === 'muz' ? -0.12 : 0)), text: c.name, cls: 'sign', side: SIDE[id] || 'right', gap: 14, onClick: () => A.go(c.abroad ? 'room' : 'city', id) });
     }
     const lay = (key, pts, o = {}) => this.wire(key, pts, { lane: 0.05, lift: 0.03, line: [fat(pts, { color: '#0c2a1e', width: 6, opacity: 0.62, order: 2 }), fat(pts, { color: '#ffffff', width: 2.8, order: 3, ...o })] });
     const along = list => { const flat = smooth(list.map(([lon, lat]) => { const [x, z] = this.xz(lon, lat); return new THREE.Vector3(x, 0, z); }), 60); return flat.map(v => v.setY(this.low(v.x, v.z) + 0.035)); };
@@ -56,6 +57,8 @@ export class Country extends View {
       else if (SEA[key]) lay(key, along([[A1.lon, A1.lat], ...SEA[key]]));
       else if (kind === 'satellite') { const sat = new THREE.Vector3(-7.6, 4.9, 0.8), p = this.anchors.get('khi').clone().add(new THREE.Vector3(0, 0.1, 0)), q = this.anchors.get('khr').clone().add(new THREE.Vector3(0.0, 0.2, 0)); this.wire(key, [p, sat, q], { lane: 0.02, line: [fat([p, sat, q], { color: '#1a7a52', width: 2, dash: [0.16, 0.1], order: 4 })] }); this.satellite(sat); }
     }
+    const border = CONTROL.map(([lon, lat]) => this.point(lon, lat, 0.045)); s.add(fat(border, { color: '#0c2a1e', width: 4.5, opacity: 0.6, order: 1, dash: [0.1, 0.075] }), fat(border, { color: '#ffffff', width: 2, order: 1, dash: [0.1, 0.075] }));
+    this.label({ id: 'kashmir', pos: this.point(76.3, 33.25, 0.05), text: 'Jammu and Kashmir', sub: '(disputed)', cls: 'land', side: 'up', gap: 1 });
     const [mx, mz] = this.xz(62.6, 23.35), [sx, sz] = this.xz(67.25, 23.3); this.label({ id: 'to-mrs', pos: new THREE.Vector3(mx, 0.05, mz), text: '← Marseille', cls: 'sign road', side: 'up', onClick: () => A.go('world') }); this.label({ id: 'to-sin', pos: new THREE.Vector3(sx, 0.05, sz), text: 'Singapore →', cls: 'sign road', side: 'right', onClick: () => A.go('world') });
   }
   low(x, z) { const lon = x + LON0, lat = THREE.MathUtils.radToDeg(2 * Math.atan(Math.exp(THREE.MathUtils.degToRad(M0 - z))) - Math.PI / 2); return this.heightAt(lon, lat); }
@@ -67,6 +70,6 @@ export class Country extends View {
   }
   poses(free) { const dist = this.fit(19, 14.6, free); return { home: { x: -0.35, y: 0, z: 0.1, dist, el: 54, az: 0 }, top: { x: -0.2, y: 0, z: 0, dist: dist * 1.25, el: 88, az: 0 }, south: { x: -1.6, y: 0, z: 3.6, dist: dist * 0.66, el: 48, az: 0 }, north: { x: 3.0, y: 0, z: -2.8, dist: dist * 0.66, el: 48, az: 0 }, middle: { x: 2.2, y: 0, z: 0.2, dist: dist * 0.72, el: 50, az: 0 }, sky: { x: -4.4, y: 1.6, z: 2.2, dist: dist * 0.82, el: 30, az: 8 } }; }
 }
-const OFFSET = { khi: [0.25, -0.75], hyd: [0.75, -0.15], suk: [0.85, 0.05], mul: [-0.8, -0.15], fsd: [-1.15, 0.02], lhe: [0.55, -0.85], isb: [0.95, 0.12], pew: [-0.8, -0.15], uet: [-0.85, -0.2], gwd: [0.1, -0.75], gil: [-0.85, -0.15], khr: [-0.75, -0.1] };
-const SIZE = { khi: 1.05, lhe: 1.25, isb: 1.15, fsd: 0.95, gil: 1.1, suk: 1.05, hyd: 0.8, mul: 1.0, pew: 1.0, uet: 1.0, gwd: 1.05, khr: 0.95 };
-const SIDE = { khi: 'left', hyd: 'down', gwd: 'down', uet: 'right', pew: 'up', isb: 'up', lhe: 'right', mul: 'right', fsd: 'up', suk: 'left', gil: 'right', khr: 'down', ksg: 'right' };
+const OFFSET = { khi: [0.25, -0.75], hyd: [0.75, -0.15], suk: [0.85, 0.05], mul: [-0.8, -0.15], fsd: [-1.15, 0.02], lhe: [0.55, -0.85], isb: [-0.95, 0.86], pew: [-0.8, -0.15], uet: [-0.85, -0.2], gwd: [0.1, -0.75], gil: [-0.85, -0.15], khr: [-0.75, -0.1], muz: [1.5, -0.74] };
+const SIZE = { khi: 1.05, lhe: 1.25, isb: 0.95, fsd: 0.95, gil: 1.1, suk: 1.05, hyd: 0.8, mul: 1.0, pew: 1.0, uet: 1.0, gwd: 1.05, khr: 0.95, muz: 0.95 };
+const SIDE = { khi: 'left', hyd: 'down', gwd: 'down', uet: 'right', pew: 'up', isb: 'right', lhe: 'right', mul: 'right', fsd: 'up', suk: 'left', gil: 'right', khr: 'down', ksg: 'right', muz: 'right' };

@@ -1,4 +1,4 @@
-// The network PAKNET simulates: 11 Pakistani cities, the internet company's own routers in Marseille,
+// The network PAKNET simulates: 12 Pakistani cities, the internet company's own routers in Marseille,
 // Singapore and Kashgar, a village that only has a satellite dish, and the computers behind them.
 //
 // Real: where the cities are, which sea cables land in Karachi and how long they are (docs/REFERENCES.md §9.4),
@@ -24,7 +24,8 @@ export const CITIES = {
   isb: { name: 'Islamabad', lat: 33.68, lon: 73.05, net: 3 }, pew: { name: 'Peshawar', lat: 34.01, lon: 71.58, net: 4 },
   uet: { name: 'Quetta', lat: 30.18, lon: 66.99, net: 5 }, gwd: { name: 'Gwadar', lat: 25.12, lon: 62.33, net: 6 },
   gil: { name: 'Gilgit', lat: 35.92, lon: 74.31, net: 11 }, khr: { name: 'Kharan', lat: 28.58, lon: 65.42, net: 20, satellite: true },
-  mrs: { name: 'Marseille', lat: 43.29, lon: 5.37, abroad: true }, sin: { name: 'Singapore', lat: 1.34, lon: 103.65, abroad: true }, ksg: { name: 'Kashgar', lat: 39.47, lon: 75.99, abroad: true }
+  mrs: { name: 'Marseille', lat: 43.29, lon: 5.37, abroad: true }, sin: { name: 'Singapore', lat: 1.34, lon: 103.65, abroad: true }, ksg: { name: 'Kashgar', lat: 39.47, lon: 75.99, abroad: true },
+  muz: { name: 'Muzaffarabad', lat: 34.37, lon: 73.47, net: 12 } // new cities and links go at the end: their place in the list is their address
 };
 
 // [from, to, name, km of cable or null (road), Mbit/s, kind]
@@ -35,7 +36,8 @@ export const LINKS = [
   ['isb', 'gil', null, null, 10, 'fibre'], ['gil', 'ksg', 'Pak-China fibre', 820, 4, 'fibre'],
   ['khi', 'mrs', 'AAE-1', 8722, 20, 'sea'], ['khi', 'mrs', 'IMEWE', 8743, 12, 'sea'], ['khi', 'mrs', 'SEA-ME-WE 4', 8793, 12, 'sea'], ['khi', 'sin', 'SEA-ME-WE 5', 6294, 20, 'sea'],
   ['ksg', 'sin', 'through China', 7000, 10, 'far'], ['sin', 'mrs', 'round by America', 27000, 20, 'far'],
-  ['khi', 'khr', 'PakSat-MM1', 74701, 2, 'satellite']
+  ['khi', 'khr', 'PakSat-MM1', 74701, 2, 'satellite'],
+  ['isb', 'muz', null, null, 10, 'fibre']
 ];
 
 export const distance = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
@@ -84,7 +86,7 @@ export function buildPakistan({ seed = 7, routing = 'ospf', rip = {}, warmMs = n
   // Islamabad: a university
   const dnsU = host(dev['isb-sw'], 'dns-isb', 'Name server of uni.example', '198.18.3.53', { kind: 'server' }), mail = host(dev['isb-sw'], 'mail', 'Mail server', '198.18.3.25', { kind: 'server' }); host(dev['isb-sw'], 'isb-pc', 'Student PC', '198.18.3.10');
   host(dev['pew-sw'], 'pew-pc', 'Shop PC', '198.18.4.10'); host(dev['uet-sw'], 'uet-pc', 'Hospital PC', '198.18.5.10'); host(dev['gwd-sw'], 'gwd-pc', 'Port PC', '198.18.6.10'); host(dev['mul-sw'], 'mul-pc', 'Farm office PC', '198.18.7.10');
-  host(dev['fsd-sw'], 'fsd-pc', 'Textile mill PC', '198.18.8.10'); host(dev['suk-sw'], 'suk-pc', 'Barrage office PC', '198.18.9.10'); host(dev['hyd-sw'], 'hyd-pc', 'School PC', '198.18.10.10'); host(dev['gil-sw'], 'gil-pc', 'Hotel PC', '198.18.11.10'); host(dev['khr-sw'], 'khr-pc', 'Village clinic PC', '198.18.20.10');
+  host(dev['fsd-sw'], 'fsd-pc', 'Textile mill PC', '198.18.8.10'); host(dev['suk-sw'], 'suk-pc', 'Barrage office PC', '198.18.9.10'); host(dev['hyd-sw'], 'hyd-pc', 'School PC', '198.18.10.10'); host(dev['gil-sw'], 'gil-pc', 'Hotel PC', '198.18.11.10'); host(dev['khr-sw'], 'khr-pc', 'Village clinic PC', '198.18.20.10'); host(dev['muz-sw'], 'muz-pc', 'Shawl shop PC', '198.18.12.10');
   // abroad
   const tld = host(dev['mrs-sw'], 'tld', 'Name server of .example', '203.0.113.53', { kind: 'server' }), dnsV = host(dev['mrs-sw'], 'dns-vid', 'Name server of video.example', '203.0.113.54', { kind: 'server' }), video = host(dev['mrs-sw'], 'video', 'Video server', '203.0.113.80', { kind: 'server' });
   const root = host(dev['sin-sw'], 'root', 'Root name server', '198.51.100.53', { kind: 'server' }); host(dev['sin-sw'], 'sin-pc', 'PC in Singapore', '198.51.100.10');

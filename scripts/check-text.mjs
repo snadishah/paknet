@@ -14,6 +14,7 @@ const look = () => { // runs in the page
     const s = getComputedStyle(e); if (e.scrollWidth > e.clientWidth + 2 && /hidden/.test(s.overflowX) && s.textOverflow !== 'ellipsis' && e.clientWidth) out.push(`cut off: "${t.slice(0, 40)}"`);
   }
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (a.e === b.e) continue; const x = Math.min(a.r.r, b.r.r) - Math.max(a.r.l, b.r.l), y = Math.min(a.r.b, b.r.b) - Math.max(a.r.t, b.r.t); if (a.svg && b.svg) { if (x > 5 && y > 11) out.push(`text on text: "${a.t.slice(0, 26)}" and "${b.t.slice(0, 26)}"`); } else if (x > 2 && y > 5) out.push(`text on text: "${a.t.slice(0, 30)}" and "${b.t.slice(0, 30)}"`); }
+  for (const e of document.querySelectorAll('.label, .say')) if (!e.style.transform && seen(e) && e.textContent.trim()) out.push(`never put in its place: "${e.textContent.trim().slice(0, 30)}"`);
   st.remove(); return [...new Set(out)];
 };
 for (const size of sizes) {

@@ -18,7 +18,7 @@ export class Tags {
     /* names */
     for (const it of S.items) {
       const { l, e } = it; if (l.subEl) { const t = (typeof l.sub === 'function' ? l.sub() : l.sub) || ''; if (l.subEl.textContent !== t) { l.subEl.textContent = t; l.subEl.className = /^\d+\.\d+\.\d/.test(t) ? 'ip' : ''; it.w = 0; } }
-      const p = S.project(l.pos); let on = (!l.when || l.when()) && !(l.globe && S.view.hidden(l.pos, S.cam)) && p.z < 1 && p.x > -20 && p.x < R + 20 && p.y > -20 && p.y < B; let r = null;
+      const p = S.project(l.pos); let on = !!(!l.when || l.when()) && !(l.globe && S.view.hidden(l.pos, S.cam)) && p.z < 1 && p.x > -20 && p.x < R + 20 && p.y > -20 && p.y < B; let r = null;
       if (on) { if (!it.w) { it.w = e.offsetWidth; it.h = e.offsetHeight; } const g = l.gap || 10, all = this.sides(l.side || 'up'), moving = S.move || S.insetMove, order = moving && it.k != null ? [it.k, ...all.keys()] : [...all.keys()]; for (const k of order) { const q = beside(p, all[k][0], it.w, it.h, g + all[k][1]); if (k < 4) { q.x = Math.max(6, Math.min(R - q.w, q.x)); q.y = Math.max(6, q.y); } if (free(q)) { r = q; it.k = k; break; } } on = !!r; }
       if (on) { it.r = r; taken.push(r); e.style.transform = `translate(${Math.round(r.x)}px,${Math.round(r.y)}px)`; } else it.r = null; if (it.on !== on) { it.on = on; e.style.visibility = on ? 'visible' : 'hidden'; } it.covered = false;
     }

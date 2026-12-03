@@ -1,5 +1,5 @@
 // Chapter 5: the control plane. How routers find the way by themselves, inside a company and between companies.
-import { isPing, isReply, isOspf, isRip, isBgpNews, entry, ms, way } from './tools.js';
+import { isPing, isReply, isSorry, isOspf, isRip, isBgpNews, entry, ms, way } from './tools.js';
 import { lookup } from '../net/apps.js';
 import { buildPakistan, CITIES } from '../net/pakistan.js';
 import { buildCompanies, YT_ROAS } from '../net/companies.js';
@@ -34,6 +34,17 @@ export default [
       { say: 'They tell their neighbours, who tell their neighbours: **my map has changed**. This is called flooding.', do: x => { x.s.spf = x.count('spf', () => true); x.when(() => x.s.news.n >= 10); } },
       { say: 'Every router now finds its shortest ways again, with Dijkstra. Nobody tells them what to do.', do: x => x.when(() => x.s.spf.n >= 12) },
       { say: x => `The packets go through **Faisalabad**${x.s.b ? `: ${ms(x.s.b)}, ${x.s.b - x.s.a < 1 ? 'almost the same' : `${ms(x.s.b - x.s.a)} more`}` : ''}. The users did not notice anything.`, do: x => { x.mark(way(x, 'resolver', 'lhe-pc')); ping(x, 'resolver', x.dev['lhe-pc'].address, t => { x.s.b = t; }); x.when(() => x.s.b); } }
+    ]
+  },
+  {
+    id: 'single', title: 'A city with only one cable', book: '5.3 and 5.6', showRouting: true, only: f => (isOspf(f) && f.ip.ospf.type !== 5) || isPing(f) || isReply(f) || isSorry(f), // without the confirmations, which take long over the satellite
+    steps: [
+      { say: x => `Muzaffarabad has **only one cable**, to Islamabad. A packet from the office in Karachi to the shawl shop and back takes${x.s.a ? ` **${ms(x.s.a)}**` : ' a moment'}.`, do: x => { x.mark(way(x, 'resolver', 'muz-pc')); ping(x, 'pc1', x.dev['muz-pc'].address, t => { x.s.a = t; }); x.when(() => x.s.a); } },
+      { say: 'A landslide cuts the cable. The router in Islamabad sees it at once and tells all the others.', do: x => { const net = x.dev['muz-pc'].card.ip, line = id => x.dev[id].lookup(net); x.s.spf = x.count('spf', () => true); x.panel('table', { custom: { title: 'The way to Muzaffarabad', small: '198.18.12.0/24 in four routing tables', cols: ['Router', 'Next router', 'Cost'], bad: r => r[1] === 'no line', rows: () => ['isb', 'lhe', 'suk', 'khi'].map(id => { const r = line(id); return [x.dev[id].name, r ? x.app.nameOfIp(r.via) : 'no line', r ? r.metric ?? '' : '']; }) } }); x.go('country', null, null, 'north'); x.mark([]); x.cut('isb-muz'); x.note('muz', 'cut off'); x.when(() => x.s.spf.n >= 12); } },
+      { say: 'Each router looks for **another way**, as in Punjab. But there is none. So they all delete the line for Muzaffarabad.', do: x => x.when(() => x.passed > 300) },
+      { say: 'The office tries again. The first router, in Karachi, already says **network unreachable**. The packet does not even leave the city.', do: x => { x.close(); x.hush(); x.go('country'); x.capture('pc1'); x.dev.pc1.ping(x.dev['muz-pc'].address, { count: 1, wait: 2000 }); x.when(() => entry(x, isSorry, 'in')); } },
+      { say: x => `The cable is repaired. The two routers say Hello, compare their maps, and the packets flow again${x.s.b ? `: **${ms(x.s.b)}**` : ''}.`, do: x => { x.go('country', null, null, 'north'); x.repair('isb-muz'); x.shown(() => x.mark(way(x, 'resolver', 'muz-pc'))); const again = () => ping(x, 'pc1', x.dev['muz-pc'].address, t => { x.s.b = t; if (!t) x.sim.in(200, again); }); x.sim.in(400, again); x.when(() => x.s.b); } },
+      { say: 'Lahore has **three** cables. If one breaks, the packets take another. Routers can only choose between cables that exist, so every city needs at least two.', do: x => x.mark(['mul-lhe', 'fsd-lhe', 'lhe-isb']) }
     ]
   },
   {

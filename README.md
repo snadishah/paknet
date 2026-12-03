@@ -22,12 +22,12 @@ npm run build
 - **Open any packet:** its layers, every field with one sentence of explanation, and the real bytes.
 - **Packet list** in Wireshark's colours, saved as `.pcap` for the real Wireshark.
 - **Consoles:** type Cisco commands on the routers (`sh ip ro`, `conf t`, `ip route …`, `access-list …`), and `ping`, `tracert`, `ipconfig`, `nslookup` on the computers.
-- **50 scenarios** in the order of the book (Kurose & Ross, chapters 1 to 6). Each is 3 to 6 short steps on the real network.
+- **51 scenarios** in the order of the book (Kurose & Ross, chapters 1 to 6). Each is 3 to 6 short steps on the real network.
 
 ## Proof
 | Command | What it proves |
 |---|---|
-| `npm test` | 79 tests: the network does what the books say, and every step of every scenario really happens |
+| `npm test` | 82 tests: the network does what the books say, and every step of every scenario really happens |
 | `npm run check:wireshark` | Wireshark (tshark) accepts all our packets: nothing malformed, no wrong checksum |
 | `npm run check:site` | The built site works with a real mouse and keyboard at three laptop sizes, with no errors and no internet |
 | `npm run check:buttons` | Every button, sign and command does something |

@@ -8,7 +8,7 @@ src = Image.open(os.path.join(ROOT, 'assets/textures/earth-day-4k.jpg')).convert
 g = a.mean(axis=2, keepdims=True); sea = np.clip((a[..., 2:3] - a[..., 0:1] * 1.15 - 6) / 26, 0, 1) * np.clip((105 - g) / 50, 0, 1)
 deep = np.array([104, 152, 176], float) + (g - 30) * 0.55
 land = 255 * (np.clip(g + (a - g) * 0.8, 0, 255) / 255) ** 0.66; land = land * 0.72 + np.array([226, 230, 224], float) * 0.28
-k = 3; im = Image.new('L', (W, H), 0); rings = [p[0] for p in json.load(open(os.path.join(ROOT, 'src/data/borders.json')))['PAK']]
+k = 3; im = Image.new('L', (W, H), 0); rings = [p[0] for p in json.load(open(os.path.join(ROOT, 'src/data/borders.json')))['PAK']] + json.load(open(os.path.join(ROOT, 'src/data/kashmir.json')))['region']
 box = (55, 20, 82, 41); bx = lambda lon: (lon + 180) / 360 * W; by = lambda lat: (90 - lat) / 180 * H; x0, y0, x1, y1 = int(bx(box[0])), int(by(box[3])), int(bx(box[2])), int(by(box[1]))
 big = Image.new('L', ((x1 - x0) * k * 2, (y1 - y0) * k * 2), 0); d = ImageDraw.Draw(big)
 for r in rings: d.polygon([((bx(x) - x0) * k * 2, (by(y) - y0) * k * 2) for x, y in r], fill=255)
