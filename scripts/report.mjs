@@ -39,7 +39,7 @@ const body = [
 
   H1('5. Is it correct? Our results'),
   H2('5.1 Wireshark accepts our packets'), P('We wrote a test that makes captures of every protocol and lets tshark, the command-line version of Wireshark, read them. It fails if one packet is malformed, if one checksum is wrong, or if Wireshark does not recognise the protocol. All 14 captures pass: ARP, DNS, HTTP over TCP, DHCP, SMTP, RTP, ICMP, fragments, OSPF, RIP, retransmissions, UDP, BGP and VLAN tags. For us this was the hardest test, because we could not argue with it.'),
-  H2('5.2 Ping against the sum of the delays'), P('The measured ping time must be the sum of all delays on the way there and back. We calculated it by hand for seven pairs.'),
+  H2('5.2 Ping against the sum of the delays'), P('The measured ping time must be the sum of all delays on the way there and back. We calculated that sum for seven pairs and compared.'),
   ...T(['From', 'To', 'Cables', 'Length', 'Calculated', 'Measured'], R.ping.map(p => [p.from.replace('DNS resolver', 'Karachi').replace('Port PC', 'Gwadar').replace('Student PC', 'Islamabad').replace('Lahore PC', 'Lahore').replace('Village clinic PC', 'Kharan (satellite)'), p.to.replace('School PC', 'Hyderabad').replace('Lahore PC', 'Lahore').replace('Student PC', 'Islamabad').replace('Shop PC', 'Peshawar').replace('PC in Singapore', 'Singapore').replace('Video server', 'Marseille'), p.hops - 1, p.km.toLocaleString('en') + ' km', f2(p.formula) + ' ms', f2(p.measured) + ' ms']), [3, 2, 1.3, 2, 2, 2], 'Ping times'),
   P('The difference is 0.02 ms everywhere. The satellite is slow for a simple reason: the signal travels 74,701 km to the satellite and down again, which is 249 ms, and it has to do that twice.'),
   H2('5.3 A queue that fills up'), P('We sent packets of equal size at random times over one cable and measured how long they waited. The book says that the waiting time explodes when the traffic comes close to what the cable can carry. For this kind of traffic there is an exact formula, M/D/1: the wait is ρ·D / 2(1 − ρ), where ρ is how busy the cable is and D is the time to send one packet.'),
@@ -59,7 +59,7 @@ const body = [
   ...T(['To', 'Server', 'Real ping'], R.real.map(r => [r.to, '`' + r.host + '`', Math.round(r.ms) + ' ms']), [2, 4, 2], 'Real pings from a laptop in Pakistan'),
 
   H1('6. The same network in Packet Tracer'),
-  P('PAKNET writes the Cisco configuration of its routers. We built nine of its cities in Cisco Packet Tracer with these commands and compared the routing tables.'),
+  P('PAKNET writes the Cisco configuration of its routers. [Keep this only after you have done it:] We built nine of its cities in Cisco Packet Tracer with these commands and compared the routing tables.'),
   P('[Put your screenshots here: `show ip route ospf` in Karachi next to PAKNET’s table, and `tracert` before and after the cut between Multan and Lahore. The expected values are in `docs/packet-tracer/expected.md`.]', { color: 'B92A19' }),
 
   H1('7. What we learned'),
