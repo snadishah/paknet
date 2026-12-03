@@ -12,7 +12,8 @@ import { Panel } from './panel.js';
 import { Arrows } from './arrows.js';
 import { Tips } from './tips.js';
 import { Labs } from './labs.js';
-import { $, h, icon, ms } from './dom.js';
+import { about } from './about.js';
+import { $, h, ms } from './dom.js';
 import { PICTURE } from '../net/picture.js';
 
 const ROUTING = new Set(['ospf']);
@@ -21,7 +22,7 @@ class App {
     this.player = new Player(); this.stage = new Stage(this, $('#stage')); this.spinning = true; this.picked = null; this.showRouting = false;
     this.stage.want = t => this.wanted(t); this.panel = new Panel(this); this.bar = new Bar(this); this.tips = new Tips(this); this.labs = new Labs(this);
     this.load(buildPakistan()); this.stage.setInset({ left: Math.round(innerWidth * 0.42), bottom: 20 }, 0.001); this.stage.show('world', null, null, 'start', { instant: true });
-    $('#go').onclick = () => this.start(); addEventListener('keydown', e => this.key(e)); let last = performance.now();
+    about(this); $('#go').onclick = () => this.start(); addEventListener('keydown', e => this.key(e)); let last = performance.now();
     const loop = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; this.player.tick(dt); this.labs.tick(); this.panel.tick(now); this.stage.frame(dt, now, this.player); this.bar.tick(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   }
   // put a network on the stage (the normal one, or a scenario's own)
@@ -72,4 +73,3 @@ class App {
   key(e) { if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') e.target.blur(); return; } if (e.key === 'Escape') { if (!$('#menu').hidden) this.labs.closeMenu(); else if (!$('#pop').hidden) this.closePop(); else if (this.panel.kind && !this.labs.on) this.panel.close(); else if (!document.body.classList.contains('starting')) this.outward(); } else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); this.bar.pause(); } else if (this.labs.on && e.key === 'ArrowRight') this.labs.next(); else if (this.labs.on && e.key === 'ArrowLeft') this.labs.back(); }
 }
 window.paknet = new App();
-void icon;

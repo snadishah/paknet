@@ -661,3 +661,10 @@ All web pages were accessed 21 Nov 2026. "(live)" means a database or API that c
 - Corning SMF-28 Ultra sheets on corning.com: HTTP 403; the SMF-28e+ sheet S90 was used instead.
 - Springer page for P2: login redirect.
 - visibleearth.nasa.gov / eoimages.gsfc.nasa.gov Blue Marble downloads (26 Nov 2026): connection timed out or redirected to the home page.
+
+## The rebuild (December 2026)
+- **Ground picture** (`assets/world/pakistan.jpg`): Sentinel-2 cloudless 2016 by EOX IT Services GmbH, CC BY 4.0 (S119), zoom 9, reduced to 4096 px; Pakistan keeps its colours, the rest is made pale. Heights (`pakistan-height.png`): Mapzen Terrain Tiles on AWS Open Data (Terrarium format), zoom 7, drawn much steeper than in reality.
+- **Globe picture** (`assets/world/earth.jpg`): NASA Blue Marble, lightened. Sea cable routes: §9.4.
+- **Addresses:** 198.18.0.0/15 (RFC 2544), 203.0.113.0/24, 198.51.100.0/24 and 192.0.2.0/24 (RFC 5737), names under .example (RFC 2606). In the 2008 and 2021 scenarios YouTube's 208.65.152.0/22 and Facebook's 129.134.30.0/23 and 157.240.0.0/16 are the real ones (§1.7, §5.6).
+- **Protocols, written after:** RFC 826 (ARP), 791 (IP), 792 (ICMP), 768 (UDP), 9293, 6298, 5681, 6582 and 9438 (TCP and CUBIC), 1035 (DNS), 2131 (DHCP), 2453 (RIP), 2328 (OSPF), 4271 (BGP), 6811 (origin validation), 3550 (RTP), 5321 (SMTP), 9112 (HTTP/1.1), IEEE 802.1Q.
+- **Simplified:** OSPF has one area and no database exchange at the start; link speeds are about 1,000 times smaller than in reality; each company in the BGP world is one router; "maximum segment lifetime" is 2 s.

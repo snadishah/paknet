@@ -20,7 +20,7 @@ export function start(app, kind, fromId, toId, done = () => {}) {
   const net = app.net, from = net.dev[fromId], to = net.dev[toId], job = app.player.job(kind); let ended = false;
   const end = (text, data) => { if (ended) return; ended = true; job.done(); done(text, data); }; const toName = to.name;
   if (from.ip == null) { end(`${from.name} has no address yet. Ask for one with DHCP first.`); return job; }
-  if (kind === 'ping') from.ping(to.card ? to.address : to.ports[0].ip, { count: 2, every: 400, onDone: r => end(r.got ? `${toName} answered in ${ms(r.times[0])}.` : `No answer from ${toName}.`, r) });
+  if (kind === 'ping') from.ping(to.card ? to.address : to.ports[0].ip, { count: 1, onDone: r => end(r.got ? `${toName} answered in ${ms(r.times[0])}.` : `No answer from ${toName}.`, r) });
   if (kind === 'trace') from.traceroute(to.address, { onDone: hops => { const names = hops.filter(x => !x.end).map(x => app.nameOfIp(x.from)); end(hops[hops.length - 1]?.end ? `${names.length} router${names.length === 1 ? '' : 's'} on the way: ${names.join(', ')}.` : `It stopped after ${names.join(', ') || 'the first step'}.`, hops); } });
   if (kind === 'call') voiceCall(from, to, { seconds: 2, onDone: r => end(r.got ? `${r.got} of ${r.sent} voice packets arrived, ${ms(r.delays.reduce((a, b) => a + b, 0) / r.got)} each way.` : 'Nobody heard anything.', r) });
   if (kind === 'mail') lookup(from, 'uni.example', addr => { if (!addr) return end('The name uni.example could not be found.'); sendMail(from, addr, { helo: from.id, from: 'ali@lahore.example', to: 'sana@uni.example', subject: 'Salam', text: 'See you on Monday.', onDone: () => end('The email is in Sana’s mailbox at uni.example.') }); }, 'MX');
