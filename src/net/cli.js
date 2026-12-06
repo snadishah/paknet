@@ -33,7 +33,7 @@ export class RouterConsole {
   commands() {
     const d = this.dev, always = [['exit', 'go back one step', () => { this.mode = { if: 'config', router: 'config', config: 'enable', enable: 'user', user: 'user' }[this.mode]; }], ['end', '', () => { if (this.mode !== 'user') this.mode = 'enable'; }]];
     const show = [
-      ['show ip route', 'the routing table', (_, p) => p(showRoute(d))], ['show ip route <address>', '', ([a], p) => { const r = d.lookup(ip(a)); p(r ? `Routing entry for ${prefixStr(r.net, r.len)}\n  Known via "${{ C: 'connected', S: 'static', O: 'ospf 1', R: 'rip' }[r.from]}", distance ${{ C: 0, S: 1, O: 110, R: 120 }[r.from]}, metric ${r.metric}\n  * ${r.via == null ? 'directly connected' : ipStr(r.via)}, via ${r.port.name}` : '% Network not in table'); }],
+      ['show ip route', 'the routing table', (_, p) => p(showRoute(d))], ...[['ospf', 'O', 'only the ways OSPF found'], ['connected', 'C', ''], ['static', 'S', ''], ['rip', 'R', '']].map(([w, c, h]) => [`show ip route ${w}`, h, (_, p) => p(showRoute(d, c))]), ['show ip route <address>', '', ([a], p) => { const r = d.lookup(ip(a)); p(r ? `Routing entry for ${prefixStr(r.net, r.len)}\n  Known via "${{ C: 'connected', S: 'static', O: 'ospf 1', R: 'rip' }[r.from]}", distance ${{ C: 0, S: 1, O: 110, R: 120 }[r.from]}, metric ${r.metric}\n  * ${r.via == null ? 'directly connected' : ipStr(r.via)}, via ${r.port.name}` : '% Network not in table'); }],
       ['show ip interface brief', 'all interfaces and their state', (_, p) => p(pad('Interface', 22) + pad('IP-Address', 16) + 'OK? Method Status                Protocol\n' + d.ports.map(q => pad(q.name, 22) + pad(q.ip == null ? 'unassigned' : ipStr(q.ip), 16) + 'YES manual ' + pad(q.up ? (q.link?.up ? 'up' : 'down') : 'administratively down', 22) + (d.isUp(q) ? 'up' : 'down')).join('\n'))],
       ['show interfaces', 'speed, delay and lost packets', (_, p) => p(d.ports.filter(q => q.link).map(q => { const x = q.link.dirFrom(q); return `${q.name} is ${q.up ? (q.link.up ? 'up' : 'down') : 'administratively down'}, line protocol is ${d.isUp(q) ? 'up' : 'down'}\n  Address is ${ciscoMac(q.mac)}\n  Internet address is ${q.ip == null ? 'not set' : `${ipStr(q.ip)}/${q.len}`}\n  MTU ${q.mtu} bytes, BW ${q.link.mbps * 1000} Kbit/sec, one-way delay ${q.link.ms.toFixed(1)} ms${q.link.name ? ` (${q.link.name})` : ''}\n  Output queue ${x.q.length}/${q.link.queueLimit}, output drops ${x.drops}\n  ${x.frames} packets output, ${x.bytes} bytes`; }).join('\n'))],
       ['show arp', 'which IP has which MAC', (_, p) => p(showArp(d))], ['show ip arp', '', (_, p) => p(showArp(d))],
@@ -63,9 +63,9 @@ export class RouterConsole {
 }
 
 export const named = (net, a) => { for (const d of Object.values(net.dev)) if (d.ports.some(p => p.ip === a)) return ` (${d.name})`; return ''; };
-function showRoute(d) {
-  const r = [...d.table].sort((a, b) => a.net - b.net || a.len - b.len), def = r.find(x => x.len === 0);
-  return `Codes: C - connected, S - static, R - RIP, O - OSPF\n\nGateway of last resort is ${def ? `${ipStr(def.via)} to network 0.0.0.0` : 'not set'}\n\n` + r.map(x => `${x.from}${x.len === 0 ? '*' : ' '}   ${pad(prefixStr(x.net, x.len), 19)}${x.from === 'C' ? `is directly connected, ${x.port.name}` : `[${{ S: 1, O: 110, R: 120 }[x.from]}/${x.metric}] via ${ipStr(x.via)}, ${x.port.name}`}`).join('\n');
+function showRoute(d, only) {
+  const r = [...d.table].filter(x => !only || x.from === only).sort((a, b) => a.net - b.net || a.len - b.len), def = r.find(x => x.len === 0);
+  return (only ? '' : `Codes: C - connected, S - static, R - RIP, O - OSPF\n\nGateway of last resort is ${def ? `${ipStr(def.via)} to network 0.0.0.0` : 'not set'}\n\n`) + r.map(x => `${x.from}${x.len === 0 ? '*' : ' '}   ${pad(prefixStr(x.net, x.len), 19)}${x.from === 'C' ? `is directly connected, ${x.port.name}` : `[${{ S: 1, O: 110, R: 120 }[x.from]}/${x.metric}] via ${ipStr(x.via)}, ${x.port.name}`}`).join('\n');
 }
 const showArp = d => pad('Protocol  Address', 28) + pad('Age (min)', 11) + 'Hardware Addr   Type   Interface\n' + [...d.arp].map(([a, e]) => pad('Internet  ' + ipStr(a), 28) + pad(num((d.sim.now - e.at) / 60000), 11) + ciscoMac(e.mac) + '  ARPA   ' + e.port.name).join('\n');
 const aclAddr = a => (!a ? 'any' : a.len === 32 ? `host ${ipStr(a.net)}` : `${ipStr(a.net)} ${wildcard(a.len)}`);

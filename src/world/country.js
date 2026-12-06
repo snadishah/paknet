@@ -33,12 +33,16 @@ export class Country extends View {
   async load() {
     const img = new Image(); img.src = heights; await img.decode(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const px = g.getImageData(0, 0, c.width, c.height).data;
     this.h = { w: c.width, h: c.height, d: new Float32Array(c.width * c.height) }; for (let i = 0; i < this.h.d.length; i++) this.h.d[i] = (px[i * 4] / 255) ** 2; // stored as a square root, for more detail in the plains
-    const tex = new THREE.TextureLoader().load(picture); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
+    const tex = await this.picture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
     const w = E - W, d = TOP - BOT, nx = 360, nz = 360, geo = new THREE.PlaneGeometry(w, d, nx, nz); geo.rotateX(-Math.PI / 2); geo.translate((W + E) / 2 - LON0, 0, M0 - (TOP + BOT) / 2);
     const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const ix = i % (nx + 1), iz = Math.floor(i / (nx + 1)), lon = W + ix / nx * w, my = TOP - iz / nz * d, lat = THREE.MathUtils.radToDeg(2 * Math.atan(Math.exp(THREE.MathUtils.degToRad(my))) - Math.PI / 2); p.setY(i, this.heightAt(lon, lat)); }
     const ground = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); this.scene.add(ground);
     const shade = new THREE.Mesh(geo, new THREE.ShadowMaterial({ opacity: 0.34, color: '#12241c', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); shade.receiveShadow = true; this.scene.add(shade);
     this.build(); this.ready = true;
+  }
+  // decoded away from the main thread, so sending it to the graphics card later is quick
+  async picture() {
+    try { const bmp = await new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' }).loadAsync(picture); const t = new THREE.Texture(bmp); t.flipY = false; t.needsUpdate = true; return t; } catch { return new THREE.TextureLoader().loadAsync(picture); }
   }
   build() {
     const s = this.scene, A = this.app;

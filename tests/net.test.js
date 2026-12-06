@@ -10,6 +10,7 @@ import { encodeFrame, checksum, frameLength } from '../src/net/encode.js';
 import { Capture, writePcap } from '../src/net/pcap.js';
 import { ip, ipStr, prefix, inNet } from '../src/net/addr.js';
 import * as apps from '../src/net/apps.js';
+import { consoleFor } from '../src/net/cli.js';
 import { build, compare, ciscoTraces, trace } from '../scripts/pt-network.mjs';
 
 const wait = (n, start, limit = 60000) => { let out; start(x => { out = x ?? true; }); n.sim.runTill(() => out !== undefined, limit); return out; };
@@ -91,6 +92,7 @@ describe('routing (chapter 5)', () => {
     const n = buildPakistan({ routing: 'rip', rip: { splitHorizon, triggered: false } }), seen = []; n.sim.on('rip', e => { if (e.device === n.dev.uet && e.net === ip('198.18.20.0')) seen.push(e.metric); });
     return { n, seen };
   };
+  it('the router console shows only the OSPF ways, as Cisco does', () => { const n = buildPakistan(), c = consoleFor(n, n.dev.khi); let out = ''; c.run('show ip route ospf', t => { out += t; }); const lines = out.trim().split('\n'); expect(lines.length).toBeGreaterThan(10); for (const l of lines) expect(l).toMatch(/^O +\d+\.\d+\.\d+\.\d+\/\d+ +\[110\/\d+\] via /); expect(out).not.toMatch(/Network not in table/); });
   it('RIP agrees with counting hops', () => { const n = buildPakistan({ routing: 'rip' }); expect(n.dev.khi.lookup(ip('198.18.2.10')).metric).toBe(5); expect(n.dev.khi.lookup(ip('198.18.2.10')).from).toBe('R'); void countUp; });
   it('two RIP routers can count to infinity, and split horizon stops them', () => {
     const line = split => { const sim = new Sim(3), A = new Router(sim, 'a', 'A'), B = new Router(sim, 'b', 'B'), C = new Router(sim, 'c', 'C'); new Link(sim, A.addPort('g0', { addr: '10.0.0.1', cost: 1 }), B.addPort('g0', { addr: '10.0.0.2', cost: 1 }), {}); const bc = new Link(sim, B.addPort('g1', { addr: '10.0.1.1', cost: 1 }), C.addPort('g1', { addr: '10.0.1.2', cost: 1 }), {}); new Link(sim, C.addPort('g2', { addr: '198.18.9.1', len: 24, cost: 1 }), new Host(sim, 'h', 'H', { addr: '198.18.9.10' }).card, {}); for (const r of [A, B, C]) r.startRip({ splitHorizon: split, triggered: false }); sim.runFor(200000); expect(A.lookup(ip('198.18.9.10')).metric).toBe(3); const seen = []; sim.on('rip', e => { if (e.net === ip('198.18.9.0')) seen.push(e.metric); }); bc.set(false); sim.runFor(900000); return { seen, gone: !A.lookup(ip('198.18.9.10')) }; };
